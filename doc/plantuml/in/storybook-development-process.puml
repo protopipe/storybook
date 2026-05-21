@@ -1,0 +1,81 @@
+@startuml
+title Storybook-Centered Frontend Flow
+
+left to right direction
+
+skinparam shadowing false
+skinparam linetype polyline
+skinparam nodesep 30
+skinparam ranksep 50
+skinparam packageStyle rectangle
+
+' --- OBERE AKTOREN (UX, PO, Marketing, Testers) ---
+together {
+  actor "UX" as UX
+  actor "Product Owner" as PO
+  actor "Marketing" as Marketing
+  actor "Test Participants" as Testers
+}
+
+rectangle "Storybook\nExecutable Frontend Specification" as Storybook {
+  rectangle "Component Catalog / Sandbox\nAtoms / Molecules / Organisms" as Sandbox
+  rectangle "Interactive Stories\nPages + User Flow" as Stories
+  rectangle "Contexts\nMock Data\nActions" as Contexts
+  rectangle "Repository\nValidated Storybook Artifacts" as StorybookRepo
+}
+
+' --- UNTERE AKTOREN ---
+together {
+  actor "Frontend Developers" as FED
+  actor "Backend Developers" as Backend
+}
+
+' --- RECHTER FLUSS: ARTEFAKTE & RUNTIME ---
+rectangle "Generated / Published Artifacts" as Artifacts {
+  rectangle "Backend Contract Candidates" as Contracts
+  rectangle "RFA / IFA Artifacts" as RFA
+  rectangle "Deployable Pages\nlargest deployable unit\nsmallest isolated runtime unit" as Pages
+}
+
+rectangle "Runtime Environment" as Runtime {
+  rectangle "Composer" as Composer
+  rectangle "Backend Services" as BackendServices
+}
+
+' 2. Richtet die Aktoren-Gruppen sauber über/unter dem Storybook aus
+UX -down[hidden]- Storybook
+Storybook -down[hidden]- FED
+
+' --- REALE BEZIEHUNGEN ---
+
+' Frontend Devs zeigen von unten/links auf Sandbox & Stories
+FED --> Sandbox : build components
+FED --> Stories : implement flows
+
+' Obere Aktoren zeigen von oben/links auf die Stories
+UX --> Stories : define flows\nand interactions
+PO --> Stories : define flows
+Marketing --> Stories : campaign context
+Testers --> Stories : feedback
+
+
+' Interner Storybook-Fluss
+Sandbox --> Contexts
+Stories --> Contexts
+Sandbox --> StorybookRepo
+Stories --> StorybookRepo
+Contexts --> StorybookRepo
+
+' Fluss nach rechts zu den Artefakten
+StorybookRepo --> Contracts
+StorybookRepo --> RFA
+StorybookRepo --> Pages
+
+' Backend & Runtime (schöner, linearer Fluss nach rechts)
+Contracts --> Backend
+Backend --> BackendServices
+RFA --> Composer
+Pages --> Composer
+Composer --> BackendServices
+
+@enduml

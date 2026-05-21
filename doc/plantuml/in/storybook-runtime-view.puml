@@ -1,0 +1,86 @@
+@startuml
+title Storybook Runtime View
+
+skinparam shadowing false
+skinparam sequenceMessageAlign center
+skinparam responseMessageBelowArrow true
+
+actor "Frontend Developer" as FED
+actor "UX / Product" as UX
+actor "Test Participant" as Tester
+
+participant "Storybook UI" as UI
+participant "Component Catalog\n/ Sandbox" as Sandbox
+participant "Story Runtime" as StoryRuntime
+database "Context Registry\nMock Data / Actions" as Contexts
+participant "Constraint Validator" as ConstraintValidator
+participant "Experiment Resolver" as ExperimentResolver
+participant "Contract Deriver" as ContractDeriver
+database "Artifact Repository" as Repo
+participant "Contract Compatibility Gate" as Gate
+
+participant "Backend Contract Repo" as ContractRepo
+participant "Pact Broker\ncan-i-deploy" as PactBroker
+participant "Composer" as Composer
+
+== Component inspection ==
+
+FED -> UI: open component
+UI -> Sandbox: render component with selected context
+Sandbox -> Contexts: load context and mock data
+Contexts --> Sandbox: context data
+Sandbox -> ConstraintValidator: check component constraints
+ConstraintValidator --> Sandbox: validation result
+Sandbox --> UI: preview + constraint status
+
+== Story execution ==
+
+UX -> UI: open interactive story
+Tester -> UI: interact with story
+UI -> StoryRuntime: start story
+StoryRuntime -> Contexts: load start context
+Contexts --> StoryRuntime: start context data
+StoryRuntime --> UI: render initial page state
+
+Tester -> UI: perform interaction
+UI -> StoryRuntime: execute action
+StoryRuntime -> Contexts: resolve transition
+Contexts --> StoryRuntime: target context
+StoryRuntime -> ConstraintValidator: validate composed UI
+ConstraintValidator --> StoryRuntime: validation result
+StoryRuntime --> UI: updated page state + expected events
+
+== Experiment variant validation ==
+
+UX -> UI: select experiment variant
+UI -> ExperimentResolver: resolve overrides
+ExperimentResolver -> Contexts: load base context
+Contexts --> ExperimentResolver: base context
+ExperimentResolver --> StoryRuntime: variant context / substitution
+StoryRuntime -> ConstraintValidator: validate variant invariants
+ConstraintValidator --> StoryRuntime: validation result
+StoryRuntime --> UI: variant preview + validation status
+
+== Artifact publication ==
+
+StoryRuntime -> ContractDeriver: derive contract candidates
+ContractDeriver --> Repo: store contract candidates
+ContractDeriver --> ContractRepo: publish consumer contract candidates
+StoryRuntime --> Repo: store validated stories and contexts
+ConstraintValidator --> Repo: store constraint results
+ExperimentResolver --> Repo: store validated variants
+
+== Environment compatibility check ==
+
+Repo -> Gate: request publication to target environment
+Gate -> PactBroker: can-i-deploy consumer version\nto target environment
+PactBroker --> Gate: compatibility decision
+
+alt compatible
+  Gate --> Repo: allow staged publication
+  Repo --> Composer: publish or expose RFA / IFA / page artifacts
+else incompatible
+  Gate --> Repo: block publication
+end
+
+@enduml
