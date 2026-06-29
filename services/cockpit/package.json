@@ -1,0 +1,17 @@
+{
+  "name": "protopipe-cockpit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node render.js",
+    "dev": "node render.js --watch",
+    "preview": "npx serve dist"
+  },
+  "dependencies": {
+    "handlebars": "^4.7.8"
+  },
+  "devDependencies": {
+    "serve": "^14.2.0"
+  }
+}

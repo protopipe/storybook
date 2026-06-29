@@ -202,17 +202,20 @@ Composition-scoped artifact override concept:
 ```yaml
 overrides:
   - path: o_cart
-    old: a_primary_button.v1
-    new: a_primary_button.v2
+    old: a_primary-button_v1
+    new: a_primary-button_v2
+```
+
+Artifact names follow the convention `<type>_<name-with-hyphens>_<version>`, and
+composition paths are joined with dots. Example artifact identities are:
+
+```text
+o_cart.a_primary-button_v1
+o_cart.a_primary-button_v2
 ```
 
 The override is scoped to the composition path. The effective artifact identity
-is derived from the path and the referenced artifact version, for example:
-
-```text
-o_cart.a_primary_button.v1
-o_cart.a_primary_button.v2
-```
+is derived from the path and the referenced artifact version.
 
 This prevents a local experiment from becoming an implicit global component
 replacement.
@@ -223,16 +226,16 @@ omitting the path, depending on the final artifact schema:
 ```yaml
 overrides:
   - path: "*"
-    old: a_primary_button.v1
-    new: a_primary_button.v2
+    old: a_primary-button_v1
+    new: a_primary-button_v2
 ```
 
 or:
 
 ```yaml
 overrides:
-  - old: a_primary_button.v1
-    new: a_primary_button.v2
+  - old: a_primary-button_v1
+    new: a_primary-button_v2
 ```
 
 The schema must make this distinction explicit so that local and global

@@ -1,0 +1,20 @@
+<article class="card {{#if selected}}selected{{/if}}" data-i="{{@index}}">
+  <div class="card-head"><div><div class="title"><a class="strategy-link" href="#{{slug}}" aria-label="Open {{name}} strategy">{{name}}<span class="link-icon" aria-hidden="true">↗</span></a></div><div class="meta">{{timeline}} · Owner {{owner}}</div></div><div class="priority">{{priority}}</div></div>
+  <div class="levers">
+    <div class="lever"><span class="label">Budget</span><b>{{budget}}</b><span class="sub">{{remaining}} remaining · {{burnRate}}% burn rate</span><div class="budget-bar"><i style="width:{{burnRate}}%"></i></div></div>
+    <div class="lever"><span class="label">Capacity</span><b>{{capacity}}</b><span class="sub">Portfolio allocation</span><div class="capacity-bar"><i style="width:{{capacityPercent}}%"></i></div></div>
+    <div class="lever"><span class="label">Priority</span><b>{{priority}}</b><span class="sub">Executive rank</span></div>
+  </div>
+  <div class="clusters">
+    {{#each clusters}}
+    <div class="cluster {{type}}"><h4>{{title}}</h4><p class="cluster-question">{{question}}</p>
+      {{#each items}}<div class="minirow"><span>{{label}}</span><b>{{value}}</b></div>{{/each}}
+      <div class="bar"><i style="width:{{barWidth}}%"></i></div>
+      <div class="bar-label">{{barLabel}}</div>
+      {{#if footer}}<div class="risk-status">{{footer}}</div>{{/if}}
+    </div>
+    {{/each}}
+  </div>
+  <div class="momentum"><div><div class="label">Momentum · 90d</div><div class="mstate">{{momentum.status}} · KPI Matching</div>{{{spark}}}</div></div>
+  <div class="kpis">{{#each kpis}}<span class="kpi {{type}}">{{label}}</span>{{/each}}</div>
+</article>

@@ -1,0 +1,143 @@
+{
+  "title": "Protopipe Executive Strategy Cockpit",
+  "brand": {
+    "name": "Protopipe",
+    "subtitle": "Executive Strategy Cockpit"
+  },
+  "state": {
+    "storyState": "default",
+    "storyStates": [
+      { "id": "default", "name": "Default", "description": "Standard overview with current strategy metrics." },
+      { "id": "market-pressure", "name": "Market Pressure", "description": "External risks and falling demand scenario." },
+      { "id": "growth-acceleration", "name": "Growth Acceleration", "description": "Focus on growth strategies and KPIs." }
+    ],
+    "pageName": "cockpit"
+  },
+  "controls": [
+    { "label": "90d", "type": "range", "active": true },
+    { "label": "180d", "type": "range", "active": false },
+    { "label": "YTD", "type": "range", "active": false },
+    { "label": "Budget", "type": "sort", "active": true },
+    { "label": "Capacity", "type": "sort", "active": false },
+    { "label": "Priority", "type": "sort", "active": false },
+    { "label": "Momentum", "type": "sort", "active": false }
+  ],
+  "hero": {
+    "title": "Executive Strategy Overview",
+    "description": "Strategies as durable management objects: budget, capacity, priority, evidence, friction, risk mitigation, and KPI momentum."
+  },
+  "direction": {
+    "health": {
+      "title": "Overall Strategy Health",
+      "description": "Aggregated strategy health reflecting company state.",
+      "tag": "Company Direction",
+      "score": 72,
+      "label": "Health",
+      "statusRows": [
+        { "label": "Momentum", "value": "+12%" },
+        { "label": "Trend", "value": "Accelerating" },
+        { "label": "Healthy Strategies", "value": "4 / 5" },
+        { "label": "Critical Strategy", "value": "1" }
+      ],
+      "capacityPercent": "100%",
+      "capacityNote": "Strategic capacity allocation across all active strategies",
+      "capacitySegments": [
+        { "width": 30, "opacity": 1 },
+        { "width": 24, "opacity": 0.86 },
+        { "width": 22, "opacity": 0.72 },
+        { "width": 10, "opacity": 0.58 },
+        { "width": 14, "opacity": 0.44 }
+      ],
+      "capacityBreakdown": "30% Enterprise · 24% Profitability · 22% AI · 10% Resilience · 14% Ops",
+      "financialCards": [
+        {
+          "label": "Liquidity",
+          "value": "CHF 18.4M",
+          "delta": "Runway 14.2 months",
+          "spark": ""
+        },
+        {
+          "label": "Revenue",
+          "value": "CHF 42.7M",
+          "delta": "+8.4% vs. previous period",
+          "spark": ""
+        },
+        {
+          "label": "Costs",
+          "value": "CHF 31.1M",
+          "delta": "Cloud +12%, People +4%",
+          "spark": ""
+        }
+      ]
+    },
+    "reality": {
+      "title": "Reality Signal Matrix",
+      "description": "Quadrants show decision confidence, overall trends, and the four strongest relevant signal changes in the selected period.",
+      "tag": "Impact × Delta",
+      "quadrants": [
+        {
+          "title": "Internal + Controllable",
+          "confidence": 92,
+          "trend": "+8%",
+          "signals": 128,
+          "metrics": [
+            { "arrow": "↑", "label": "Margin", "value": "+6.2%" },
+            { "arrow": "↑", "label": "Deployment Frequency", "value": "+11%" },
+            { "arrow": "↓", "label": "Defect Rate", "value": "-4.8%" },
+            { "arrow": "↑", "label": "Capacity Utilization", "value": "+3.1%" }
+          ]
+        },
+        {
+          "title": "Internal + Uncontrollable",
+          "confidence": 63,
+          "trend": "-3%",
+          "signals": 74,
+          "metrics": [
+            { "arrow": "↓", "label": "Knowledge Distribution", "value": "-9.4%" },
+            { "arrow": "↑", "label": "Architecture Coupling", "value": "+7.2%" },
+            { "arrow": "↓", "label": "Team Stability", "value": "-5.5%" },
+            { "arrow": "↑", "label": "Critical Expert Load", "value": "+6.8%" }
+          ]
+        }
+      ]
+    }
+  },
+  "strategies": [
+    {
+      "selected": true,
+      "slug": "enterprise-expansion",
+      "name": "Enterprise Expansion",
+      "timeline": "Q2–Q4 2026",
+      "owner": "CEO / CPO",
+      "priority": "Critical",
+      "budget": "CHF 5.2M",
+      "remaining": "CHF 1.8M",
+      "burnRate": 65,
+      "capacity": "30%",
+      "capacityPercent": 30,
+      "clusters": [
+        { "type": "negative", "title": "Negative Flows", "question": "What is slowing progress?", "items": [ { "label": "understood", "value": 3 }, { "label": "diagnoses", "value": 2 },  { "label": "countermeasures", "value": 2 } ], "barWidth": 66, "barLabel": "Control level" },
+        { "type": "positive", "title": "Positive Drivers", "question": "Why should it work?", "items": [ { "label": "confirmed", "value": 4 }, { "label": "open", "value": 2 }, { "label": "disproved", "value": 1 } ], "barWidth": 78, "barLabel": "Evidence level" },
+        { "type": "risks", "title": "Risks", "question": "What could threaten it?", "items": [ { "label": "mitigated", "value": 2 }, { "label": "in mitigation", "value": 3 }, { "label": "unmitigated", "value": 1 }, { "label": "Review", "value": "Jul 18" } ], "barWidth": 66, "barLabel": "Control level", "footer": "Expected effect: exposure decreases" }
+      ],
+      "momentum": { "status": "positive" },
+      "spark": "",
+      "kpis": [ { "label": "ARR", "type": "pos" }, { "label": "Churn", "type": "neg" }, { "label": "Sales Cycle", "type": "ext" }, { "label": "Conversion", "type": "ext" } ]
+    }
+  ],
+  "detail": {
+    "title": "Enterprise Expansion",
+    "blocks": [
+      { "class": "budget-position", "title": "Budget Position", "value": "Allocated: CHF 5.2M · Spent: CHF 3.4M · Remaining: CHF 1.8M" },
+      { "class": "", "title": "Primary Issue", "value": "Sales cycle exceeds target by 21 days." },
+      { "class": "", "title": "Key Assumption", "value": "Partner network can scale without proportional cost increases." },
+      { "class": "", "title": "Most Critical Risk", "value": "Aggressive response from established competitors in the enterprise segment." }
+    ],
+    "question": "Should budget shift from growth marketing to partner enablement?",
+    "ctaTarget": "enterprise-expansion"
+  },
+  "partials": {
+    "organisms/strategy-card/v1": {}
+  }
+}
+

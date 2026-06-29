@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{title}}</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #0a0e1a; color: #e5e7eb; line-height: 1.6; }
+    .app { display: grid; grid-template-columns: 1fr; min-height: 100vh; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; padding: 1rem 2rem; border-bottom: 1px solid rgba(255,255,255,.1); background: rgba(15, 23, 42, 0.8); }
+    .logo { display: flex; justify-content: flex-start; align-items: center; gap: 1rem; }
+    .logo-img { height: 40px; }
+    .brand { display: flex; flex-direction: column; }
+    .brand b { font-weight: 600; font-size: 1rem; }
+    .brand span { font-size: 0.8rem; opacity: 0.6; }
+    .controls { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+    .chip { padding: 0.5rem 1rem; border: 1px solid rgba(255,255,255,.2); background: transparent; color: #e5e7eb; border-radius: 0.25rem; cursor: pointer; font-size: 0.9rem; transition: all 0.2s; }
+    .chip:hover { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.3); }
+    .chip.active { background: rgba(255,255,255,.15); border-color: rgba(255,255,255,.4); font-weight: 500; }
+    .hero { padding: 3rem 2rem; text-align: center; background: linear-gradient(135deg, rgba(15, 23, 42, 0.5), rgba(30, 41, 59, 0.3)); border-bottom: 1px solid rgba(255,255,255,.05); }
+    .hero h1 { font-size: 2.5rem; margin-bottom: 0.75rem; font-weight: 700; background: linear-gradient(135deg, #e5e7eb, #cbd5e1); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+    .hero .lead { opacity: 0.75; max-width: 700px; margin: 0 auto; font-size: 1.1rem; line-height: 1.8; }
+    .direction { display: grid; grid-template-columns: repeat(auto-fit, minmax(450px, 1fr)); gap: 2rem; padding: 2rem; }
+    .direction-card { border: 1px solid rgba(255,255,255,.1); border-radius: 0.5rem; padding: 2rem; background: linear-gradient(135deg, rgba(30, 41, 59, 0.4), rgba(15, 23, 42, 0.2)); backdrop-filter: blur(10px); }
+    .section-head { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 2rem; border-bottom: 1px solid rgba(255,255,255,.05); padding-bottom: 1rem; }
+    .section-head > div { flex: 1; }
+    .section-head h2 { font-size: 1.5rem; margin-bottom: 0.5rem; font-weight: 600; }
+    .section-head p { opacity: 0.7; font-size: 0.95rem; }
+    .pill { padding: 0.35rem 0.85rem; background: rgba(139, 92, 246, 0.2); border: 1px solid rgba(139, 92, 246, 0.3); color: #ddd6fe; border-radius: 9999px; font-size: 0.8rem; font-weight: 500; white-space: nowrap; }
+    .overall-layout { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 1.5rem; }
+    .ring { display: flex; align-items: center; justify-content: center; background: rgba(247, 67, 110, 0.1); border: 2px solid rgba(247, 67, 110, 0.3); border-radius: 50%; aspect-ratio: 1; min-width: 150px; }
+    .ring > div { text-align: center; }
+    .ring b { display: block; font-size: 2rem; font-weight: 700; color: #fca5ce; }
+    .ring span { display: block; font-size: 0.85rem; opacity: 0.7; }
+    .status-list { display: flex; flex-direction: column; gap: 1rem; }
+    .status-row { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid rgba(255,255,255,.05); }
+    .status-row span { opacity: 0.7; font-size: 0.9rem; }
+    .status-row strong { font-weight: 600; color: #fca5ce; }
+    .capacity-summary { display: flex; flex-direction: column; gap: 1rem; }
+    .capacity-summary-top { display: flex; justify-content: space-between; align-items: flex-start; }
+    .capacity-summary-top .label { opacity: 0.7; font-size: 0.85rem; }
+    .capacity-summary-top strong { font-size: 1.5rem; font-weight: 700; color: #fca5ce; }
+    .capacity-note { opacity: 0.65; font-size: 0.8rem; }
+    .capacity-segments { display: flex; gap: 0.25rem; height: 8px; }
+    .capacity-segments i { flex: 1; background: rgba(139, 92, 246, 0.4); border-radius: 1px; opacity: var(--o, 1); }
+    .financial-mini { display: flex; flex-direction: column; gap: 0.5rem; padding: 1rem; background: rgba(139, 92, 246, 0.1); border-radius: 0.375rem; border-left: 3px solid rgba(139, 92, 246, 0.5); }
+    .financial-mini .label { font-size: 0.8rem; opacity: 0.7; }
+    .financial-mini .mini-value { font-size: 1.2rem; font-weight: 700; }
+    .financial-mini .mini-delta { font-size: 0.85rem; opacity: 0.6; }
+    .mini-spark { height: 20px; }
+    .reality-signal-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1.5rem; }
+    .signal-quadrant { border: 1px solid rgba(255,255,255,.1); border-radius: 0.375rem; padding: 1.5rem; background: rgba(30, 41, 59, 0.3); }
+    .signal-top { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 1rem; }
+    .signal-title { font-weight: 600; font-size: 0.95rem; }
+    .signal-confidence { text-align: center; }
+    .signal-confidence strong { display: block; font-size: 1.5rem; color: #fca5ce; }
+    .signal-confidence span { display: block; font-size: 0.75rem; opacity: 0.6; }
+    .signal-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1rem; }
+    .signal-metric { display: flex; flex-direction: column; gap: 0.25rem; }
+    .signal-metric span { font-size: 0.8rem; opacity: 0.6; }
+    .signal-metric strong { font-weight: 600; }
+    .metric-list { display: flex; flex-direction: column; gap: 0.75rem; }
+    .metric-change { display: flex; align-items: center; gap: 0.75rem; font-size: 0.9rem; }
+    .metric-arrow { font-size: 1rem; min-width: 1.5rem; }
+    .bar { height: 6px; background: rgba(255,255,255,.05); border-radius: 3px; margin: 1rem 0 0; overflow: hidden; }
+    .bar i { display: block; height: 100%; background: linear-gradient(90deg, rgba(247, 67, 110, 0.5), rgba(139, 92, 246, 0.3)); border-radius: 3px; }
+    .main { display: grid; grid-template-columns: 1fr 320px; gap: 2rem; padding: 2rem; }
+    .grid { display: grid; grid-auto-rows: max-content; gap: 1.5rem; }
+    .card { border: 1px solid rgba(255,255,255,.1); border-radius: 0.5rem; padding: 1.5rem; background: linear-gradient(135deg, rgba(30, 41, 59, 0.3), rgba(15, 23, 42, 0.1)); transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1); }
+    .card:hover { border-color: rgba(255,255,255,.15); background: linear-gradient(135deg, rgba(30, 41, 59, 0.5), rgba(15, 23, 42, 0.2)); }
+    .card.selected { background: linear-gradient(135deg, rgba(247, 67, 110, 0.15), rgba(139, 92, 246, 0.1)); border-color: rgba(247, 67, 110, 0.3); }
+    .card-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; }
+    .card-head .title { flex: 1; }
+    .card-head .title a { color: #e5e7eb; text-decoration: none; display: flex; align-items: center; gap: 0.5rem; font-size: 1.1rem; font-weight: 600; transition: color 0.2s; }
+    .card-head .title a:hover { color: #fca5ce; }
+    .link-icon { opacity: 0; transition: opacity 0.2s; }
+    .card-head .title a:hover .link-icon { opacity: 1; }
+    .card-head .meta { opacity: 0.65; font-size: 0.85rem; }
+    .priority { padding: 0.375rem 0.75rem; background: rgba(247, 67, 110, 0.2); border-radius: 0.25rem; font-size: 0.85rem; font-weight: 600; color: #fca5ce; white-space: nowrap; }
+    .levers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+    .lever { border: 1px solid rgba(255,255,255,.08); padding: 1rem; border-radius: 0.375rem; background: rgba(255,255,255,.02); }
+    .lever .label { display: block; opacity: 0.65; font-size: 0.8rem; margin-bottom: 0.3rem; text-transform: uppercase; letter-spacing: 0.5px; }
+    .lever b { display: block; font-size: 1rem; margin-bottom: 0.25rem; font-weight: 700; }
+    .lever .sub { display: block; opacity: 0.55; font-size: 0.75rem; }
+    .budget-bar { height: 4px; background: rgba(247, 67, 110, 0.2); border-radius: 2px; margin: 0.5rem 0; overflow: hidden; }
+    .budget-bar i { display: block; height: 100%; background: rgba(247, 67, 110, 0.6); }
+    .capacity-bar { height: 4px; background: rgba(139, 92, 246, 0.2); border-radius: 2px; margin: 0.5rem 0; overflow: hidden; }
+    .capacity-bar i { display: block; height: 100%; background: rgba(139, 92, 246, 0.6); }
+    .clusters { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 1rem; margin-bottom: 1rem; }
+    .cluster { border: 1px solid rgba(255,255,255,.1); padding: 1rem; border-radius: 0.375rem; background: rgba(255,255,255,.02); }
+    .cluster h4 { margin-bottom: 0.5rem; font-size: 0.95rem; font-weight: 600; }
+    .cluster-question { opacity: 0.65; font-size: 0.85rem; margin-bottom: 0.75rem; font-style: italic; }
+    .minirow { display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.85rem; }
+    .minirow span { opacity: 0.7; }
+    .minirow b { font-weight: 600; }
+    .bar-label { font-size: 0.75rem; opacity: 0.55; margin-top: 0.25rem; }
+    .risk-status { font-size: 0.75rem; opacity: 0.6; margin-top: 0.5rem; font-style: italic; }
+    .momentum { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid rgba(255,255,255,.05); }
+    .momentum > div { display: flex; flex-direction: column; gap: 0.5rem; }
+    .momentum .label { font-size: 0.85rem; opacity: 0.7; font-weight: 500; }
+    .mstate { font-size: 0.9rem; opacity: 0.75; }
+    .kpis { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 0.75rem; }
+    .kpi { padding: 0.4rem 0.75rem; background: rgba(139, 92, 246, 0.15); border: 1px solid rgba(139, 92, 246, 0.2); color: #ddd6fe; border-radius: 0.25rem; font-size: 0.75rem; font-weight: 500; }
+    .kpi.pos { background: rgba(34, 197, 94, 0.15); border-color: rgba(34, 197, 94, 0.2); color: #bbf7d0; }
+    .kpi.neg { background: rgba(247, 67, 110, 0.15); border-color: rgba(247, 67, 110, 0.2); color: #fbcfe8; }
+    .kpi.ext { background: rgba(251, 146, 60, 0.15); border-color: rgba(251, 146, 60, 0.2); color: #fed7aa; }
+    .side { border: 1px solid rgba(255,255,255,.1); border-radius: 0.5rem; padding: 1.5rem; background: linear-gradient(135deg, rgba(30, 41, 59, 0.4), rgba(15, 23, 42, 0.2)); backdrop-filter: blur(10px); height: fit-content; position: sticky; top: 2rem; }
+    .side h2 { margin-bottom: 1.5rem; font-size: 1.2rem; font-weight: 600; }
+    .focusbox { margin-bottom: 1rem; padding: 1rem; background: rgba(139, 92, 246, 0.08); border-left: 3px solid rgba(139, 92, 246, 0.4); border-radius: 0.25rem; }
+    .focusbox.budget-position { border-left-color: rgba(247, 67, 110, 0.4); background: rgba(247, 67, 110, 0.08); }
+    .focusbox b { display: block; margin-bottom: 0.5rem; font-weight: 600; font-size: 0.9rem; }
+    .focusbox span { display: block; font-size: 0.85rem; opacity: 0.75; line-height: 1.5; }
+    .question { margin: 0.75rem 0; font-size: 0.9rem; line-height: 1.6; opacity: 0.8; }
+    .strategy-cta { display: inline-block; margin-top: 1rem; padding: 0.6rem 1.2rem; background: linear-gradient(135deg, rgba(247, 67, 110, 0.6), rgba(139, 92, 246, 0.4)); color: #e5e7fb; text-decoration: none; border-radius: 0.375rem; font-size: 0.85rem; font-weight: 500; transition: all 0.2s; border: 1px solid rgba(247, 67, 110, 0.3); }
+    .strategy-cta:hover { background: linear-gradient(135deg, rgba(247, 67, 110, 0.8), rgba(139, 92, 246, 0.6)); border-color: rgba(247, 67, 110, 0.5); }
+  </style>
+</head>
+<body>
+<div class="app">
+  <nav class="topbar">
+    <div class="logo">
+      <img src="./assets/protopipe-logo-color-full.svg" alt="Protopipe" class="logo-img">
+      <div class="brand"><b>{{brand.name}}</b><span>{{brand.subtitle}}</span></div>
+    </div>
+    <div class="controls">
+      {{#each controls}}
+        <button class="chip {{#if active}}active {{/if}}{{type}}">{{label}}</button>
+      {{/each}}
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div>
+      <h1>{{hero.title}}</h1>
+      <p class="lead">{{hero.description}}</p>
+    </div>
+  </section>
+
+  <section class="direction">
+    <article class="direction-card">
+      <div class="section-head">
+        <div>
+          <h2>{{direction.health.title}}</h2>
+          <p>{{direction.health.description}}</p>
+        </div>
+        <span class="pill">{{direction.health.tag}}</span>
+      </div>
+
+      <div class="overall-layout">
+        <div class="ring"><div><b>{{direction.health.score}}</b><span>{{direction.health.label}}</span></div></div>
+        <div>
+          <div class="status-list">
+            {{#each direction.health.statusRows}}
+            <div class="status-row"><span>{{label}}</span><strong>{{value}}</strong></div>
+            {{/each}}
+          </div>
+        </div>
+
+        <div class="capacity-summary">
+          <div class="capacity-summary-top">
+            <div>
+              <div class="label">Portfolio Capacity</div>
+              <div class="capacity-note">{{direction.health.capacityNote}}</div>
+            </div>
+            <strong>{{direction.health.capacityPercent}}</strong>
+          </div>
+          <div class="capacity-segments">
+            {{#each direction.health.capacitySegments}}
+            <i style="width:{{width}}%;--o:{{opacity}}"></i>
+            {{/each}}
+          </div>
+          <div class="capacity-note">{{direction.health.capacityBreakdown}}</div>
+        </div>
+
+        {{#each direction.health.financialCards}}
+        <div class="financial-mini">
+          <div class="label">{{label}}</div>
+          <div><div class="mini-value">{{value}}</div><div class="mini-delta">{{delta}}</div></div>
+          {{{spark}}}
+        </div>
+        {{/each}}
+      </div>
+    </article>
+
+    <article class="direction-card">
+      <div class="section-head">
+        <div>
+          <h2>{{direction.reality.title}}</h2>
+          <p>{{direction.reality.description}}</p>
+        </div>
+        <span class="pill">{{direction.reality.tag}}</span>
+      </div>
+
+      <div class="reality-signal-grid">
+        {{#each direction.reality.quadrants}}
+        <div class="signal-quadrant">
+          <div class="signal-top"><div class="signal-title">{{title}}</div><div class="signal-confidence"><strong>{{confidence}}</strong><span>Confidence</span></div></div>
+          <div class="signal-meta"><div class="signal-metric"><span>Overall Trend</span><strong>{{trend}}</strong></div><div class="signal-metric"><span>Signals</span><strong>{{signals}}</strong></div></div>
+          <div class="bar"><i style="width:{{confidence}}%"></i></div>
+          <div class="metric-list">
+            {{#each metrics}}
+            <div class="metric-change"><span class="metric-arrow">{{arrow}}</span><b>{{label}}</b><em>{{value}}</em></div>
+            {{/each}}
+          </div>
+        </div>
+        {{/each}}
+      </div>
+    </article>
+  </section>
+
+  <main class="main">
+    <section class="grid" id="strategyGrid">
+      {{#each strategies}}
+        {{> "organisms/strategy-card/v1" (merge . (lookup partials "organisms/strategy-card/v1"))}}
+      {{/each}}
+    </section>
+
+    <aside class="side">
+      <h2 id="detailTitle">{{detail.title}}</h2>
+      {{#each detail.blocks}}
+      <div class="focusbox {{class}}"><b>{{title}}</b><span>{{value}}</span></div>
+      {{/each}}
+      <div class="focusbox">
+        <b>Next Executive Review Question</b>
+        <div class="question" id="question">{{detail.question}}</div>
+        <a class="strategy-cta" id="strategyCta" href="#{{detail.ctaTarget}}">Open Full Strategy <span aria-hidden="true">→</span></a>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+const state = {{{json state}}};
+const buttons = document.querySelectorAll('.chip');
+buttons.forEach(button => button.addEventListener('click', () => {
+  const group = button.classList.contains('range') ? 'range' : button.classList.contains('sort') ? 'sort' : null;
+  if (!group) return;
+  document.querySelectorAll(`.chip.${group}`).forEach(b => b.classList.remove('active'));
+  button.classList.add('active');
+}));
+</script>
+</body>
+</html>

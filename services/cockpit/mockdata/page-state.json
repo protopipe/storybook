@@ -1,0 +1,140 @@
+{
+  "title": "Protopipe Executive Strategy Cockpit",
+  "brand": {
+    "name": "Protopipe",
+    "subtitle": "Executive Strategy Cockpit"
+  },
+  "state": {
+    "storyState": "default",
+    "storyStates": [
+      { "id": "default", "name": "Base Case", "description": "Standard overview mit aktuellen Strategie-Metriken." },
+      { "id": "market-pressure", "name": "Market Pressure", "description": "External risks and falling demand scenario." },
+      { "id": "growth-acceleration", "name": "Growth Acceleration", "description": "Fokus auf Wachstumsstrategien und KPIs." }
+    ],
+    "pageScenario": "executive-overview"
+  },
+  "controls": [
+    { "label": "90d", "type": "range", "active": true },
+    { "label": "180d", "type": "range", "active": false },
+    { "label": "YTD", "type": "range", "active": false },
+    { "label": "Budget", "type": "sort", "active": true },
+    { "label": "Capacity", "type": "sort", "active": false },
+    { "label": "Priority", "type": "sort", "active": false },
+    { "label": "Momentum", "type": "sort", "active": false },
+    { "label": "Executive Mode", "type": "mode", "active": false }
+  ],
+  "hero": {
+    "title": "Executive Strategy Overview",
+    "description": "Strategies as durable management objects: budget, capacity, priority, evidence, friction, risk mitigation, and KPI momentum in a single view."
+  },
+  "direction": {
+    "health": {
+      "title": "Overall Strategy Health",
+      "description": "Aggregated strategy health with compact financial instruments reflecting the company state.",
+      "tag": "Company Direction",
+      "score": 72,
+      "label": "Health",
+      "statusRows": [
+        { "label": "Momentum", "value": "+12%" },
+        { "label": "Trend", "value": "Accelerating" },
+        { "label": "Healthy Strategies", "value": "4 / 5" },
+        { "label": "Critical Strategy", "value": "1" }
+      ],
+      "capacityPercent": "100%",
+      "capacityNote": "Strategic capacity allocation across all active strategies",
+      "capacitySegments": [
+        { "width": 30, "opacity": 1 },
+        { "width": 24, "opacity": 0.86 },
+        { "width": 22, "opacity": 0.72 },
+        { "width": 10, "opacity": 0.58 },
+        { "width": 14, "opacity": 0.44 }
+      ],
+      "capacityBreakdown": "30% Enterprise · 24% Profitability · 22% AI · 10% Resilience · 14% Ops",
+      "financialCards": [
+        {
+          "label": "Liquidity",
+          "value": "CHF 18.4M",
+          "delta": "Runway 14.2 months",
+          "spark": "<svg class=\"mini-spark\" viewBox=\"0 0 260 30\" aria-label=\"Liquidity trend with experiment markers\"><path d=\"M0 23 L26 21 L52 22 L78 16 L104 17 L130 12 L156 13 L182 8 L208 9 L234 5 L260 6\" fill=\"none\" stroke=\"#f7436e\" stroke-width=\"2\"></path><circle class=\"financial-event\" cx=\"78\" cy=\"16\" r=\"3.5\"></circle><circle class=\"financial-event\" cx=\"182\" cy=\"8\" r=\"3.5\"></circle></svg>"
+        },
+        {
+          "label": "Revenue",
+          "value": "CHF 42.7M",
+          "delta": "+8.4% vs. previous period",
+          "spark": "<svg class=\"mini-spark\" viewBox=\"0 0 260 30\" aria-label=\"Revenue trend with experiment markers\"><path d=\"M0 24 L32 23 L64 20 L96 19 L128 15 L160 13 L192 10 L224 8 L260 4\" fill=\"none\" stroke=\"#ee2f5d\" stroke-width=\"2\"></path></svg>"
+        },
+        {
+          "label": "Costs",
+          "value": "CHF 31.1M",
+          "delta": "Cloud +12%, People +4%",
+          "spark": "<svg class=\"mini-spark\" viewBox=\"0 0 260 30\" aria-label=\"Cost trend with experiment markers\"><path d=\"M0 9 L30 11 L60 10 L90 14 L120 12 L150 18 L180 20 L210 22 L235 23 L260 24\" fill=\"none\" stroke=\"#e61b4d\" stroke-width=\"2\"></path></svg>"
+        }
+      ]
+    },
+    "reality": {
+      "title": "Reality Signal Matrix",
+      "description": "Quadrants show decision confidence, overall trends, and the four strongest relevant signal changes in the selected period.",
+      "tag": "Impact × Delta",
+      "quadrants": [
+        {
+          "title": "Internal + Controllable",
+          "confidence": 92,
+          "trend": "+8%",
+          "signals": 128,
+          "metrics": [
+            { "arrow": "↑", "label": "Margin", "value": "+6.2%" },
+            { "arrow": "↑", "label": "Deployment Frequency", "value": "+11%" },
+            { "arrow": "↓", "label": "Defect Rate", "value": "-4.8%" },
+            { "arrow": "↑", "label": "Capacity Utilization", "value": "+3.1%" }
+          ]
+        },
+        {
+          "title": "Internal + Uncontrollable",
+          "confidence": 63,
+          "trend": "-3%",
+          "signals": 74,
+          "metrics": [
+            { "arrow": "↓", "label": "Knowledge Distribution", "value": "-9.4%" },
+            { "arrow": "↑", "label": "Architecture Coupling", "value": "+7.2%" },
+            { "arrow": "↓", "label": "Team Stability", "value": "-5.5%" },
+            { "arrow": "↑", "label": "Critical Expert Load", "value": "+6.8%" }
+          ]
+        }
+      ]
+    }
+  },
+  "strategies": [
+    {
+      "selected": true,
+      "slug": "enterprise-expansion",
+      "name": "Enterprise Expansion",
+      "timeline": "Q2–Q4 2026",
+      "owner": "CEO / CPO",
+      "priority": "Critical",
+      "budget": "CHF 5.2M",
+      "remaining": "CHF 1.8M",
+      "burnRate": 65,
+      "capacity": "30%",
+      "capacityPercent": 30,
+      "clusters": [
+        { "type": "negative", "title": "Negative Flows", "question": "What is currently slowing the strategy down?", "items": [ { "label": "understood", "value": 3 }, { "label": "diagnoses", "value": 2 }, { "label": "countermeasures", "value": 2 } ], "barWidth": 66, "barLabel": "Friction control level" },
+        { "type": "positive", "title": "Positive Drivers", "question": "Why should the strategy work?", "items": [ { "label": "confirmed", "value": 4 }, { "label": "open", "value": 2 }, { "label": "disproved", "value": 1 } ], "barWidth": 78, "barLabel": "Assumption evidence level" },
+        { "type": "risks", "title": "Risks", "question": "What could threaten the strategy in the future?", "items": [ { "label": "mitigated", "value": 2 }, { "label": "in mitigation", "value": 3 }, { "label": "unmitigated", "value": 1 }, { "label": "Review", "value": "Jul 18" } ], "barWidth": 66, "barLabel": "Friction control level", "footer": "Expected effect: exposure decreases" }
+      ],
+      "momentum": { "status": "positive" },
+      "spark": "<svg class=\"spark\" viewBox=\"0 0 520 58\" aria-label=\"Strategy momentum with experiment markers\"><line x1=\"4\" y1=\"54\" x2=\"516\" y2=\"54\" stroke=\"rgba(255,255,255,.06)\"></line><path d=\"M4 49 C62 47 98 43 144 45 S226 31 278 29 S378 18 516 8\" fill=\"none\" stroke=\"#f7436e\" stroke-width=\"2.5\"></path></svg>",
+      "kpis": [ { "label": "ARR", "type": "pos" }, { "label": "Churn", "type": "neg" }, { "label": "Sales Cycle", "type": "ext" }, { "label": "Conversion", "type": "ext" } ]
+    }
+  ],
+  "detail": {
+    "title": "Enterprise Expansion",
+    "blocks": [
+      { "class": "budget-position", "title": "Budget Position", "value": "Allocated: CHF 5.2M · Spent: CHF 3.4M · Remaining: CHF 1.8M" },
+      { "class": "", "title": "Primary Friction", "value": "The sales cycle exceeds the target range by 21 days." },
+      { "class": "", "title": "Largest Open Assumption", "value": "The partner network can scale without proportional increases in onboarding costs." },
+      { "class": "", "title": "Most Critical Risk", "value": "Aggressive response from an established competitor in the enterprise segment." }
+    ],
+    "question": "Should budget be shifted from growth marketing to partner enablement?",
+    "ctaTarget": "enterprise-expansion"
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "state": {
+    "storyState": "growth-acceleration"
+  },
+  "direction": {
+    "health": {
+      "score": 86,
+      "statusRows": [
+        { "label": "Momentum", "value": "+24%" },
+        { "label": "Trend", "value": "Accelerating" },
+        { "label": "Healthy Strategies", "value": "5 / 5" },
+        { "label": "At Risk", "value": "0" }
+      ],
+      "capacityPercent": "92%",
+      "capacityBreakdown": "35% Enterprise · 28% Growth · 15% AI · 8% Resilience · 6% Ops"
+    },
+    "reality": {
+      "quadrants": [
+        {
+          "title": "Growth Levers",
+          "confidence": 88,
+          "trend": "+22%",
+          "signals": 156,
+          "metrics": [
+            { "arrow": "↑", "label": "Net New ARR", "value": "+24%" },
+            { "arrow": "↑", "label": "Product Velocity", "value": "+19%" },
+            { "arrow": "↑", "label": "Team Expansion", "value": "Hiring +18%" },
+            { "arrow": "↑", "label": "Market Expansion", "value": "3 new regions" }
+          ]
+        },
+        {
+          "title": "Growth Constraints",
+          "confidence": 72,
+          "trend": "+8%",
+          "signals": 94,
+          "metrics": [
+            { "arrow": "↑", "label": "Hiring Difficulty", "value": "+12%" },
+            { "arrow": "↑", "label": "Infrastructure Scaling", "value": "+8%" },
+            { "arrow": "↓", "label": "Time to Productivity", "value": "-6%" },
+            { "arrow": "↑", "label": "Operational Overhead", "value": "+5%" }
+          ]
+        }
+      ]
+    }
+  },
+  "hero": {
+    "title": "Growth Acceleration Program",
+    "description": "Maximizing market opportunity through coordinated expansion, product innovation, team scaling, and operational excellence."
+  },
+  "strategies": [
+    {
+      "selected": true,
+      "slug": "growth-program",
+      "name": "Growth Acceleration",
+      "timeline": "Q2–Q1 2027",
+      "owner": "Chief Growth Officer",
+      "priority": "High",
+      "budget": "CHF 8.5M",
+      "remaining": "CHF 6.2M",
+      "burnRate": 27,
+      "capacity": "45%",
+      "capacityPercent": 45,
+      "clusters": [
+        { "type": "positive", "title": "Growth Drivers", "question": "What accelerates growth?", "items": [ { "label": "validated", "value": 6 }, { "label": "in progress", "value": 4 }, { "label": "planned", "value": 3 } ], "barWidth": 88, "barLabel": "Confidence" },
+        { "type": "positive", "title": "Investment Efficiency", "question": "Are we spending optimally?", "items": [ { "label": "high ROI", "value": 5 }, { "label": "medium ROI", "value": 3 }, { "label": "under review", "value": 1 } ], "barWidth": 76, "barLabel": "Deployment quality" },
+        { "type": "risks", "title": "Growth Risks", "question": "What could constrain scaling?", "items": [ { "label": "talent acquisition", "value": 2 }, { "label": "infrastructure", "value": 1 }, { "label": "operational", "value": 2 } ], "barWidth": 34, "barLabel": "Exposure", "footer": "Mitigation plans active" }
+      ],
+      "momentum": { "status": "accelerating" },
+      "spark": "",
+      "kpis": [ { "label": "ARR Growth", "type": "pos" }, { "label": "CAC", "type": "neg" }, { "label": "Product Velocity", "type": "pos" }, { "label": "Expansion Rate", "type": "pos" } ]
+    }
+  ],
+  "detail": {
+    "title": "Growth Acceleration Program",
+    "blocks": [
+      { "class": "budget-position", "title": "Budget Allocation", "value": "Total: CHF 8.5M · Spent: CHF 2.3M · Runway: 35 months" },
+      { "class": "", "title": "Primary Driver", "value": "Expansion into three new geographic markets with localized products and partnerships" },
+      { "class": "", "title": "Key Success Factor", "value": "Recruiting and integrating 25+ new team members; scaling infrastructure to 3x current capacity" }
+    ],
+    "question": "Do we have sufficient runway and team capacity for the planned acceleration?",
+    "ctaTarget": "growth-program"
+  }
+}
