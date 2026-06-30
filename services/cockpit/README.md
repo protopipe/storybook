@@ -68,6 +68,8 @@ node render.js
 
 Output files are generated to `dist/<page>/<state>.html`.
 
+Handlebars partials are also compiled into ABI-wrapped JS bundles and copied into `dist/<page>/assets/` alongside the HTML output.
+
 This repository ignores `dist/` and `node_modules/` because they are generated and local dependencies.
 
 ## Mockdata Convention

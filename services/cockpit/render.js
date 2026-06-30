@@ -9,6 +9,7 @@ const dist = path.join(__dirname, 'dist');
 const srcRoot = path.join(__dirname, 'src');
 const rootIndexHtml = path.join(__dirname, 'index.html');
 const partialsRoot = path.join(srcRoot, 'organisms');
+const abiShimSource = path.join(srcRoot, 'abi', 'protopipe-abi.js');
 
 // Parse CLI arguments
 const args = process.argv.slice(2);
@@ -52,25 +53,70 @@ function copyPageAssets(pageDir, outputDir) {
   }
 }
 
-function copyPartialAssets(outputDir) {
-  if (!fs.existsSync(partialsRoot)) return;
+function copyAbiShim(outputDir) {
+  if (fs.existsSync(abiShimSource)) {
+    copyDir(abiShimSource, path.join(outputDir, 'assets', path.basename(abiShimSource)));
+  }
+}
 
-  function walk(dir) {
-    const entries = fs.readdirSync(dir, { withFileTypes: true });
-    for (const ent of entries) {
-      const p = path.join(dir, ent.name);
-      if (ent.isDirectory()) {
-        const assetDir = path.join(p, 'assets');
-        if (fs.existsSync(assetDir)) {
-          const rel = path.relative(partialsRoot, p);
-          copyDir(assetDir, path.join(outputDir, 'assets', rel));
+function compilePartialAsset(sourceHbs, partialName, outputAssetPath) {
+  const source = load(sourceHbs);
+  const precompiled = Handlebars.precompile(source, { noEscape: true });
+  const wrapper = `window.protopipeAbi = window.protopipeAbi || {partials:{},templates:{},registerPartial:function(name,fn,opts){opts=opts||{};if(!this.partials[name]||opts.overwrite){this.partials[name]=fn;}},registerTemplate:function(name,fn){this.templates[name]=fn;},renderTemplate:function(name,context){if(!this.templates[name]){throw new Error('Template not found: '+name);}return this.templates[name](context);}}; (function(){if(!window.Handlebars||!window.Handlebars.template){throw new Error('Handlebars runtime is required');} var templateSpec = ${precompiled}; var templateFn = window.Handlebars.template(templateSpec); window.protopipeAbi.registerPartial('${partialName}', templateFn, {overwrite:true});})();`;
+  ensureDir(path.dirname(outputAssetPath));
+  fs.writeFileSync(outputAssetPath, wrapper, 'utf8');
+}
+
+function compilePageAsset(pageTemplate, pageName, outputAssetPath) {
+  const source = load(pageTemplate);
+  const precompiled = Handlebars.precompile(source, { noEscape: true });
+  const wrapper = `window.protopipeAbi = window.protopipeAbi || {partials:{},templates:{},registerPartial:function(name,fn,opts){opts=opts||{};if(!this.partials[name]||opts.overwrite){this.partials[name]=fn; if(window.Handlebars&&window.Handlebars.partials){window.Handlebars.partials[name]=fn;}}},registerTemplate:function(name,fn){this.templates[name]=fn;},renderTemplate:function(name,context){if(!this.templates[name]){throw new Error('Template not found: '+name);}return this.templates[name](context);}}; (function(){if(!window.Handlebars||!window.Handlebars.template){throw new Error('Handlebars runtime is required');} var templateSpec = ${precompiled}; var templateFn = window.Handlebars.template(templateSpec); window.protopipeAbi.registerTemplate('${pageName}', templateFn);})();`;
+  ensureDir(path.dirname(outputAssetPath));
+  fs.writeFileSync(outputAssetPath, wrapper, 'utf8');
+}
+
+function copyCompiledAssets(outputDir, pageName) {
+  const scripts = [];
+  const abiPath = path.join(outputDir, 'assets', path.basename(abiShimSource));
+  copyAbiShim(outputDir);
+  scripts.push(`./assets/${path.basename(abiShimSource)}`);
+
+  if (fs.existsSync(partialsRoot)) {
+    function walk(dir) {
+      const entries = fs.readdirSync(dir, { withFileTypes: true });
+      for (const ent of entries) {
+        const p = path.join(dir, ent.name);
+        if (ent.isDirectory()) {
+          walk(p);
+        } else if (ent.isFile() && p.endsWith('index.hbs')) {
+          const rel = path.relative(partialsRoot, path.dirname(p));
+          const assetRelPath = path.posix.join('organisms', rel, 'partial.js');
+          const assetOutputPath = path.join(outputDir, 'assets', assetRelPath);
+          const pageOverride = path.join(srcRoot, 'pages', pageName, 'assets', assetRelPath);
+
+          if (fs.existsSync(pageOverride)) {
+            copyDir(pageOverride, assetOutputPath);
+          } else {
+            compilePartialAsset(p, path.posix.join('organisms', rel), assetOutputPath);
+          }
+
+          scripts.push(`./assets/${assetRelPath}`);
         }
-        walk(p);
       }
     }
+
+    walk(partialsRoot);
   }
 
-  walk(partialsRoot);
+  const pageTemplate = path.join(srcRoot, 'pages', pageName, 'index.hbs');
+  if (fs.existsSync(pageTemplate)) {
+    const pageAssetRel = `${pageName}.js`;
+    const pageAssetPath = path.join(outputDir, 'assets', pageAssetRel);
+    compilePageAsset(pageTemplate, pageName, pageAssetPath);
+    scripts.push(`./assets/${pageAssetRel}`);
+  }
+
+  return scripts;
 }
 
 function getPages() {
@@ -178,10 +224,13 @@ function renderPage(pageName, stateName) {
     const outputDir = path.join(dist, pageName);
     ensureDir(outputDir);
     copyPageAssets(pageDir, outputDir);
-    copyPartialAssets(outputDir);
+    const partialScripts = copyCompiledAssets(outputDir, pageName);
     const outputFilename = stateName ? `${stateName}.html` : 'default.html';
     const outputPath = path.join(outputDir, outputFilename);
-    fs.copyFileSync(rootIndexHtml, outputPath);
+    const original = load(rootIndexHtml);
+    const injected = original.replace('</body>', `${partialScripts.map(src => `<script src="${src}"></script>`).join('')}
+</body>`);
+    fs.writeFileSync(outputPath, injected, 'utf8');
     console.log(`Copied root index.html to ${path.join(pageName, outputFilename)} with assets`);
     return;
   }
@@ -234,7 +283,8 @@ function renderPage(pageName, stateName) {
   const outputDir = path.join(dist, pageName);
   ensureDir(outputDir);
   copyPageAssets(pageDir, outputDir);
-  copyPartialAssets(outputDir);
+  const partialScripts = copyCompiledAssets(outputDir, pageName);
+  pageData.partialScripts = partialScripts;
 
   const outputFilename = stateName ? `${stateName}.html` : 'default.html';
   const outputPath = path.join(outputDir, outputFilename);

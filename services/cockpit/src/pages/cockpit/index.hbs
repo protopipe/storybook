@@ -240,5 +240,8 @@ buttons.forEach(button => button.addEventListener('click', () => {
   button.classList.add('active');
 }));
 </script>
+{{#each partialScripts}}
+<script src="{{this}}"></script>
+{{/each}}
 </body>
 </html>
