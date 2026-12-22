@@ -1,0 +1,639 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://protopipe.org/contracts/cockpit-page/v1",
+  "title": "Cockpit page RFA input",
+  "description": "Consumer rendering-data candidate, bound to Composer context.data. No provider API or event contract is implied.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "brand": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "subtitle": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "subtitle"
+      ]
+    },
+    "controls": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "type": "string",
+            "minLength": 1
+          },
+          "type": {
+            "enum": [
+              "range",
+              "sort",
+              "mode"
+            ]
+          },
+          "active": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "label",
+          "type",
+          "active"
+        ]
+      }
+    },
+    "hero": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "title",
+        "description"
+      ]
+    },
+    "direction": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "health": {
+          "$ref": "#/$defs/health"
+        },
+        "reality": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "title": {
+              "type": "string",
+              "minLength": 1
+            },
+            "description": {
+              "type": "string"
+            },
+            "tag": {
+              "type": "string"
+            },
+            "quadrants": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/quadrant"
+              }
+            }
+          },
+          "required": [
+            "title",
+            "description",
+            "tag",
+            "quadrants"
+          ]
+        }
+      },
+      "required": [
+        "health",
+        "reality"
+      ]
+    },
+    "strategies": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/strategy"
+      },
+      "minItems": 1
+    },
+    "detail": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "blocks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "class": {
+                "enum": [
+                  "",
+                  "budget-position"
+                ]
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "class",
+              "title",
+              "value"
+            ]
+          }
+        },
+        "question": {
+          "type": "string"
+        },
+        "ctaTarget": {
+          "type": "string",
+          "minLength": 1
+        },
+        "budget": {
+          "type": "object",
+          "properties": {
+            "allocated": {
+              "type": "string"
+            },
+            "spent": {
+              "type": "string"
+            },
+            "remaining": {
+              "type": "string"
+            },
+            "burnRate": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100
+            }
+          },
+          "required": [
+            "allocated",
+            "spent",
+            "remaining",
+            "burnRate"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "title",
+        "blocks",
+        "question",
+        "ctaTarget",
+        "budget"
+      ]
+    }
+  },
+  "required": [
+    "title",
+    "brand",
+    "controls",
+    "hero",
+    "direction",
+    "strategies",
+    "detail"
+  ],
+  "$defs": {
+    "health": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "tag": {
+          "type": "string"
+        },
+        "score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "label": {
+          "type": "string",
+          "minLength": 1
+        },
+        "statusRows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "number"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ]
+          }
+        },
+        "capacityPercent": {
+          "type": "string"
+        },
+        "capacityNote": {
+          "type": "string"
+        },
+        "capacitySegments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "width": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "opacity": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 1
+              }
+            },
+            "required": [
+              "width",
+              "opacity"
+            ]
+          }
+        },
+        "capacityBreakdown": {
+          "type": "string"
+        },
+        "financialCards": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value": {
+                "type": "string"
+              },
+              "delta": {
+                "type": "string"
+              },
+              "chart": {
+                "$ref": "#/$defs/chart"
+              }
+            },
+            "required": [
+              "label",
+              "value",
+              "delta",
+              "chart"
+            ]
+          }
+        }
+      },
+      "required": [
+        "title",
+        "description",
+        "tag",
+        "score",
+        "label",
+        "statusRows",
+        "capacityPercent",
+        "capacityNote",
+        "capacitySegments",
+        "capacityBreakdown",
+        "financialCards"
+      ]
+    },
+    "quadrant": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": {
+          "type": "string",
+          "minLength": 1
+        },
+        "confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "trend": {
+          "type": "string"
+        },
+        "signals": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "arrow": {
+                "enum": [
+                  "↑",
+                  "↓",
+                  "→"
+                ]
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "arrow",
+              "label",
+              "value"
+            ]
+          }
+        }
+      },
+      "required": [
+        "title",
+        "confidence",
+        "trend",
+        "signals",
+        "metrics"
+      ]
+    },
+    "strategy": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "selected": {
+          "type": "boolean"
+        },
+        "slug": {
+          "type": "string",
+          "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "timeline": {
+          "type": "string"
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1
+        },
+        "priority": {
+          "type": "string",
+          "minLength": 1
+        },
+        "budget": {
+          "type": "string"
+        },
+        "remaining": {
+          "type": "string"
+        },
+        "burnRate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "capacity": {
+          "type": "string"
+        },
+        "capacityPercent": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "clusters": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "type": {
+                "enum": [
+                  "negative",
+                  "positive",
+                  "risks"
+                ]
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1
+              },
+              "question": {
+                "type": "string"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "label": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "value": {
+                      "anyOf": [
+                        {
+                          "type": "string"
+                        },
+                        {
+                          "type": "number"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value"
+                  ]
+                }
+              },
+              "barWidth": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 100
+              },
+              "barLabel": {
+                "type": "string"
+              },
+              "footer": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "type",
+              "title",
+              "question",
+              "items",
+              "barWidth",
+              "barLabel"
+            ]
+          }
+        },
+        "momentum": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "status": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "required": [
+            "status"
+          ]
+        },
+        "kpis": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "label": {
+                "type": "string",
+                "minLength": 1
+              },
+              "type": {
+                "enum": [
+                  "pos",
+                  "neg",
+                  "ext"
+                ]
+              }
+            },
+            "required": [
+              "label",
+              "type"
+            ]
+          }
+        },
+        "chart": {
+          "$ref": "#/$defs/chart"
+        }
+      },
+      "required": [
+        "selected",
+        "slug",
+        "name",
+        "timeline",
+        "owner",
+        "priority",
+        "budget",
+        "remaining",
+        "burnRate",
+        "capacity",
+        "capacityPercent",
+        "clusters",
+        "momentum",
+        "chart",
+        "kpis"
+      ]
+    },
+    "chart": {
+      "type": "object",
+      "properties": {
+        "kind": {
+          "enum": [
+            "mini-spark",
+            "spark"
+          ]
+        },
+        "width": {
+          "enum": [
+            260,
+            520
+          ]
+        },
+        "height": {
+          "enum": [
+            30,
+            58
+          ]
+        },
+        "path": {
+          "type": "string",
+          "pattern": "^[MmLlCcSsQqTtHhVvZz0-9., +eE-]+$"
+        },
+        "markers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 520
+              },
+              "y": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 520
+              },
+              "label": {
+                "type": "string"
+              },
+              "labelX": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 520
+              },
+              "labelY": {
+                "type": "number",
+                "minimum": 0,
+                "maximum": 520
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "kind",
+        "width",
+        "height",
+        "path",
+        "markers"
+      ],
+      "additionalProperties": false
+    }
+  }
+}

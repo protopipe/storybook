@@ -1,0 +1,187 @@
+# 08 Contracts and Template ABI
+
+Status: separates existing interfaces from required semantics and proposed
+extensions. This document is not a completed machine-readable ABI specification.
+
+## 8.1 Contract ownership and location
+
+| Contract | Canonical owner/location now | Storybook responsibility |
+| --- | --- | --- |
+| RFA pure rendering | Composer ADR-0003; `services/composer/src/render/js/` | Build compatible artifacts; test server/browser equivalence |
+| IFA interaction model | Composer ADR-0011/0012/0013 | Model scenarios and preserve event-only interaction |
+| Page actions and experiment configuration | Composer `src/page/interaction.rs`, `src/experiment/config.rs`, namespace/include runtime | Honor action/channel and replacement semantics |
+| Transport envelope | Message Bridge `services/messagebridge/src/main.rs`; ADR-0014/0015 | Simulate/transport compatible events and preserve IDs |
+| Existing Cockpit browser ABI | `services/examplefrontendapplication/src/abi/protopipe-abi.ts` plus wrappers in `render.ts` | Recognize prototype limitations; do not assume event support |
+| Component states, scenarios and consumer expectations | Component-owned versioned sources; only prototype JSON states exist today | Compose, run, package and trace them |
+| Lab and story model | Storybook bounded context; initial static-state revision model in `services/storybook/src/store.ts` | Version immutable configurations and declare scenario semantics |
+| Provider contract | Backend provider owns implementation and verification | Export candidates and retain verification traceability |
+
+Composer source references refer to
+[protopipe-ui-composition-platform](https://github.com/protopipe/protopipe-ui-composition-platform/tree/a295d26152d54dcbc08a036252f33a8591a43dfb).
+A shared versioned schema/package may later make the contract independently
+consumable. No shared ABI package or final schema location has been selected.
+
+## 8.2 Rendering ABI from a template's perspective
+
+Conceptual RFA contract from ADR-0003:
+
+```text
+render(data, context) -> html (+metadata)
+```
+
+Concrete inspected Composer JavaScript ABI:
+
+```javascript
+function render(context, partials) {
+  return partials.include('child-rfa-id', context, optionalInstanceIndex);
+}
+```
+
+The actual callable receives context and an include capability; it is not the
+same argument list as the conceptual contract. `partials.include` constructs
+the composition namespace, selects a replacement and calls the resolved child.
+The optional index distinguishes repeated instances. The current output helper
+returns strings directly and JSON-stringifies other values; a complete metadata
+and asset-manifest ABI is not established by the conceptual `(+metadata)` label.
+
+A compiled template adapter must map explicit input/context to the engine's
+arguments, package required helpers/runtime dependencies and preserve these
+include points. Inlining every child into a root artifact removes independent
+Composer replacement points. HTML equality alone cannot verify this behavior.
+
+The existing Cockpit browser interface is:
+
+```javascript
+window.protopipeAbi.registerPartial(name, renderFunction, { overwrite: true });
+window.protopipeAbi.registerTemplate(name, renderFunction);
+const html = window.protopipeAbi.renderTemplate(name, data);
+```
+
+These are existing prototype methods, not the Composer ABI. They register
+Handlebars functions and return rendered output; they do not supply event
+publication, subscriptions, IFA lifecycle or Composer namespace resolution.
+Browser `window` access belongs in the host adapter, not a server-executable
+pure template. Isomorphic source can share logic while host adapters differ.
+
+## 8.3 Interactive ABI requirements — method names not selected
+
+From the component's perspective, the host must supply:
+
+- explicit initial state and render context;
+- publication of declared interaction events;
+- subscriptions/handlers for declared incoming events;
+- event/correlation identity and lifecycle information;
+- disposal of handlers when a component is removed or a story changes.
+
+ADR-0013 describes `initialize(initialState, context) -> { render(), handle(event) }`.
+This is the architectural IFA model, not a claim that a complete browser SDK
+implements it today. Concrete `emit`/`subscribe` API names, payload schemas,
+ordering, duplicate handling and adapter packaging still require specification.
+
+Only interactive code uses these capabilities; pure templates/RFAs render
+explicit input. Components must not call each other, hold implicit shared state,
+select Labs or interpret a story's next-page rule. Story runner owns navigation.
+
+Real transport and scenario simulation are adapters behind the same component
+expectations. Story mocks may act as backend providers; IFAs may not manufacture
+authoritative business events. No global tick/transaction/virtual-DOM guarantee
+has been adopted.
+
+## 8.4 Scenarios and backend contract candidates
+
+A scenario declares initial data/state, action/event sequence, expected outgoing
+events, simulated incoming responses and resulting UI. Component scenarios may
+be reused on organism/page level, where additional cross-component relationships
+are asserted. Asynchronous pending, rejection and failure paths are explicit.
+
+For example: add-product action → interaction event → pending UI → correlated
+mock backend confirmation → cart contents, count and total update consistently.
+A static HTML transition can represent that flow for review; event-handler
+correctness needs an actual IFA execution test as well.
+
+Examples alone do not infer complete contracts. Schema constraints, versions,
+required fields, correlation and declared error cases must be explicit and
+linked to scenarios. Derived contracts are consumer expectations until verified
+by actual providers. OpenAPI/AsyncAPI/JSON Schema or other tooling is not selected.
+
+The inspected transport envelope includes `message_id`, `correlation_id`,
+`ifa_id`, `name`, `context` and `payload`. Bridge channel registration currently
+maps IFA/event names to exchange/routing key. This is not yet a complete schema,
+compatibility policy or implementation of every logical `publish`/`consume`
+capability described by the Page model.
+
+## 8.5 Current implementation and evidence
+
+Inspected Composer `a295d26` and Storybook `91c8fd1` (plus local doc alignment).
+
+| Surface | Evidence and limitation |
+| --- | --- |
+| Composer rendering | RFA registry, include, indexed namespaces and replacements implemented in `src/render/js`; Rust host uses Deno/V8 |
+| IFA configuration | Action validation implemented; full browser dispatch SDK not found |
+| Message Bridge | HTTP `POST /messages` publishes to RabbitMQ; worker-mock BDD path has step implementations |
+| Responses/polling | Described in ADRs/features; inspected service has no GET polling endpoint and no complete browser round trip |
+| Client-config feature | `interaction-client-config.feature` contains rules but no executable scenarios |
+| Other messaging features | Some response/governance scenarios have no matching step implementations; absence of a WIP tag is not completion evidence |
+| Cockpit rendering | Build succeeds but all three state HTML files are identical due to root-HTML shortcut; isolated browser template execution fails on missing `merge` helper |
+| Storybook ABI | Template registration/rendering only; no event bus or scenario runtime |
+
+Full code findings: [renderer analysis](../rendering-boundary-analysis.md).
+These are source/build observations, not successful full-stack test results.
+
+## First implemented RFA slice
+
+The subsequent MVP increment implements the whole Cockpit page as one pure RFA,
+with validated JSON Schema input at `context.data`, distinct static mock states,
+a self-contained Composer-style artifact and browser template-registry adapter.
+Preview state links remain outside the RFA. The older renderer observations
+above are historical evidence; the root-HTML shortcut and missing-helper path
+are replaced by the self-contained build. Internal partials are not separately
+replaceable yet. No event bus, IFA behavior or backend provider verification is
+claimed. See [ADR 0009](../adr/0009-build-cockpit-as-a-pure-page-rfa-with-a-rendering-data-contract.md)
+and the [Cockpit build/contract documentation](../../services/examplefrontendapplication/README.md).
+
+Fast tests run with `npm test`; `npm run build` validates and exports all states.
+Compose profile `frontend` runs both through `test-frontend` locally and in CI.
+Node tests and static Chromium navigation passed; Composer's reference JavaScript
+rendering code was exercised, but the full Rust/Deno service and container
+profile were not executed in this environment.
+
+
+## 8.6 First executable visual contract
+
+The Cockpit visual contract lives at
+`services/examplefrontendapplication/contracts/cockpit-visual.contract.json` and is exported to
+`dist/cockpit/contracts/`. It is component-owned input, executed by Playwright;
+it is separate from the data schema and does not add methods to the template
+ABI. Existing internal strategy-card bounds are checked in whole-page context.
+See [ADR 0010](../adr/0010-use-playwright-for-browser-and-visual-contract-tests.md).
+
+### Cockpit pitch design restoration
+
+The Cockpit Page RFA now follows the published `cockpit-in-action` slide's
+embedded `ProtopipeCockpit.html#overview`, not the earlier generic Handlebars
+styling. Design provenance and adaptations are documented in the
+[Cockpit README](../../services/examplefrontendapplication/README.md#visual-reference-published-cockpit-in-action).
+Visual contract revision 2 captures the green/red theme and responsive column
+structure. Charts use structured, validated path/marker inputs and pure internal
+templates. The real logo is packaged locally. No IFA/event logic is introduced.
+
+
+## 8.7 First artifact-discovery and authoring protocol
+
+The example emits `dist/catalog.manifest.json` with `schemaVersion: 1`, an
+application identity, and published components. Components carry identity,
+RFA/IFA kind, Atomic Design level, artifact/version, named input/preview paths,
+contract paths and internal-template references. The only current executable
+component is a Page RFA. `services/storybook/src/catalog.ts` resolves and checks
+these paths within configured build roots. This local protocol is not a final
+external registry standard or a ProtoCatalog identity scheme.
+
+Saved Story/Lab records refer to copied immutable build outputs. Stories contain
+ordered static-state steps; a first Lab contains a selected state and one normal
+Composer data-override experiment, scoped by the component manifest. The browser
+plays pinned pre-rendered HTML, without running a second general experiment
+interpreter. File hashes protect retained snapshot identities. Revision updates
+create new records; removed or changed snapshot dependencies return HTTP 410.
+
+See [service API and limitations](../../services/storybook/README.md).

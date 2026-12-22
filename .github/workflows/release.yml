@@ -1,31 +1,28 @@
 name: Release
-
 on:
   push:
-    tags:
-      - "v*"
-
+    tags: ["v*"]
+permissions:
+  contents: write
 jobs:
   release:
-    runs-on: ubuntu-latest 
-      
-    container:
-      image: rust:1.95 
-
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Build
-        working-directory: services/composer
-        run: cargo build --release
-
-      - name: Create archive
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Install and build TypeScript workspace
         run: |
-          mkdir dist
-          cp services/composer/target/release/protopipe-composer dist/
-          tar -czf protopipe-composer-linux-x86_64.tar.gz -C dist protopipe-composer
-
+          npm ci
+          npm run typecheck
+          npm run build
+      - name: Create workspace archive
+        run: |
+          mkdir -p release
+          tar --exclude=node_modules --exclude=.data --exclude=.tmp --exclude=test-results --exclude=playwright-report -czf release/protopipe-storybook.tar.gz package.json package-lock.json tsconfig.json playwright.config.ts cucumber.json README.md services tests doc
       - name: Upload Release
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/protopipe-composer-linux-x86_64.tar.gz
+          files: release/protopipe-storybook.tar.gz

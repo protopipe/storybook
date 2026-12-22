@@ -1,0 +1,67 @@
+{
+  "version": 2,
+  "artifact": "p_cockpit_v1",
+  "scope": "Rendered whole-page RFA, including its internal strategy-card template; Storybook navigation is tested separately.",
+  "rules": {
+    "noHorizontalOverflow": true,
+    "contained": [
+      {
+        "parent": ".app",
+        "child": ".direction-card"
+      },
+      {
+        "parent": ".app",
+        "child": ".reality-card"
+      },
+      {
+        "parent": ".app",
+        "child": ".card"
+      },
+      {
+        "parent": ".card",
+        "child": ".cluster"
+      }
+    ],
+    "minimumPadding": [
+      {
+        "selector": ".card",
+        "pixels": 16
+      }
+    ],
+    "minimumFontSize": [
+      {
+        "selector": ".card .title a",
+        "pixels": 16
+      }
+    ],
+    "sidebar": {
+      "selector": ".side",
+      "relativeTo": "#strategyGrid",
+      "breakpoint": 1180
+    },
+    "stateLinks": {
+      "minimumWidth": 44,
+      "minimumHeight": 44
+    },
+    "theme": {
+      "--bg": "#081a17",
+      "--panel": "#0d2420",
+      "--red3": "#f7436e"
+    },
+    "columns": [
+      {
+        "selector": ".direction",
+        "breakpoint": 1180,
+        "wide": 2,
+        "narrow": 1
+      },
+      {
+        "selector": "#strategyGrid",
+        "breakpoint": 900,
+        "wide": 2,
+        "narrow": 1
+      }
+    ]
+  },
+  "reference": "https://protopipe.github.io/noesis/pitch/presentation/#/cockpit-in-action"
+}

@@ -1,0 +1,22 @@
+{
+  "name": "@protopipe/examplefrontendapplication",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsx render.ts",
+    "dev": "tsx render.ts --watch",
+    "preview": "npx serve dist",
+    "test": "node --import tsx --test test/*.test.ts",
+    "test:browser": "npm --prefix ../.. run test:browser",
+    "test:all": "npm test && npm run test:browser"
+  },
+  "dependencies": {
+    "@protopipe/frontend-tooling": "*"
+  },
+  "devDependencies": {
+    "ajv": "^8.20.0",
+    "serve": "^14.2.0",
+    "typescript": "*"
+  }
+}

@@ -1,0 +1,248 @@
+{
+  "direction": {
+    "health": {
+      "statusRows": [
+        {
+          "label": "Momentum",
+          "value": "-8%"
+        },
+        {
+          "label": "Trend",
+          "value": "Declining"
+        },
+        {
+          "label": "Healthy Strategies",
+          "value": "2 / 5"
+        },
+        {
+          "label": "Critical Strategies",
+          "value": "3"
+        }
+      ],
+      "capacityPercent": "95%",
+      "capacityBreakdown": "25% Enterprise · 22% Profitability · 18% AI · 15% Resilience · 15% Ops",
+      "capacitySegments": [
+        {
+          "width": 25,
+          "opacity": 1
+        },
+        {
+          "width": 22,
+          "opacity": 0.86
+        },
+        {
+          "width": 18,
+          "opacity": 0.72
+        },
+        {
+          "width": 15,
+          "opacity": 0.58
+        },
+        {
+          "width": 15,
+          "opacity": 0.44
+        }
+      ]
+    },
+    "reality": {
+      "quadrants": [
+        {
+          "title": "Market Headwinds",
+          "confidence": 45,
+          "trend": "-12%",
+          "signals": 198,
+          "metrics": [
+            {
+              "arrow": "↓",
+              "label": "Customer Growth",
+              "value": "-7.3%"
+            },
+            {
+              "arrow": "↓",
+              "label": "Renewal Rate",
+              "value": "-4.2%"
+            },
+            {
+              "arrow": "↑",
+              "label": "Churn",
+              "value": "+2.1%"
+            },
+            {
+              "arrow": "↓",
+              "label": "Market Share",
+              "value": "-1.8%"
+            }
+          ]
+        },
+        {
+          "title": "Competitive Pressure",
+          "confidence": 78,
+          "trend": "+15%",
+          "signals": 142,
+          "metrics": [
+            {
+              "arrow": "↑",
+              "label": "Competitor Activity",
+              "value": "+18%"
+            },
+            {
+              "arrow": "↑",
+              "label": "Price Pressure",
+              "value": "+9.5%"
+            },
+            {
+              "arrow": "↓",
+              "label": "Deal Size",
+              "value": "-7.2%"
+            },
+            {
+              "arrow": "↑",
+              "label": "Sales Cycle",
+              "value": "+14%"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "strategies": [
+    {
+      "selected": true,
+      "slug": "market-response",
+      "name": "Market Response Strategy",
+      "timeline": "Q3–Q4 2026",
+      "owner": "COO",
+      "priority": "Urgent",
+      "budget": "CHF 2.1M",
+      "remaining": "CHF 0.8M",
+      "burnRate": 62,
+      "capacity": "25%",
+      "capacityPercent": 25,
+      "clusters": [
+        {
+          "type": "negative",
+          "title": "Market Headwinds",
+          "question": "What external pressures exist?",
+          "items": [
+            {
+              "label": "identified",
+              "value": 8
+            },
+            {
+              "label": "monitored",
+              "value": 5
+            },
+            {
+              "label": "escalated",
+              "value": 2
+            }
+          ],
+          "barWidth": 45,
+          "barLabel": "Risk awareness"
+        },
+        {
+          "type": "positive",
+          "title": "Mitigation",
+          "question": "What reduces exposure?",
+          "items": [
+            {
+              "label": "active",
+              "value": 3
+            },
+            {
+              "label": "planned",
+              "value": 4
+            },
+            {
+              "label": "approved",
+              "value": 1
+            }
+          ],
+          "barWidth": 52,
+          "barLabel": "Coverage"
+        },
+        {
+          "type": "risks",
+          "title": "Execution Risks",
+          "question": "Can we move fast enough?",
+          "items": [
+            {
+              "label": "mitigated",
+              "value": 1
+            },
+            {
+              "label": "in progress",
+              "value": 4
+            },
+            {
+              "label": "unmitigated",
+              "value": 3
+            }
+          ],
+          "barWidth": 38,
+          "barLabel": "Confidence"
+        }
+      ],
+      "momentum": {
+        "status": "cautious"
+      },
+      "kpis": [
+        {
+          "label": "Market Share",
+          "type": "neg"
+        },
+        {
+          "label": "Response Time",
+          "type": "pos"
+        },
+        {
+          "label": "Agility Index",
+          "type": "ext"
+        }
+      ],
+      "chart": {
+        "kind": "spark",
+        "width": 520,
+        "height": 58,
+        "path": "M4 31 C66 25 118 34 174 29 S270 26 330 32 S426 26 516 30",
+        "markers": [
+          {
+            "x": 286,
+            "y": 28,
+            "label": "Market signal",
+            "labelX": 244,
+            "labelY": 17
+          }
+        ]
+      }
+    }
+  ],
+  "detail": {
+    "title": "Market Response Strategy",
+    "blocks": [
+      {
+        "class": "",
+        "title": "Market Context",
+        "value": "Demand down 8% YoY; competitor activity up 18%; margin pressure increasing"
+      },
+      {
+        "class": "",
+        "title": "Primary Response",
+        "value": "Rapid feature deployment, pricing adjustments, and customer retention focus"
+      },
+      {
+        "class": "",
+        "title": "Key Risk",
+        "value": "Margin compression if price cuts become necessary; team burnout from rapid changes"
+      }
+    ],
+    "question": "Is current market response velocity sufficient?",
+    "ctaTarget": "market-response",
+    "budget": {
+      "allocated": "CHF 2.1M",
+      "spent": "CHF 1.3M",
+      "remaining": "CHF 0.8M",
+      "burnRate": 62
+    }
+  }
+}

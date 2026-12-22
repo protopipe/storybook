@@ -1,12 +1,11 @@
 # Services
 
-Dieses Verzeichnis enthält die Service-Projekte für das Storybook/Cockpit-Ökosystem.
+- `examplefrontendapplication`: reference frontend application containing the
+  pure Cockpit Page RFA, fixtures, contracts and component tests. Previously
+  named `cockpit`; the application is a consumer, not the Storybook framework.
+- `frontend-tooling`: reusable RFA compiler extracted from the example build.
+  It is currently a private workspace package, not a published CLI.
+- `storybook`: frontend catalog and authoring service. It discovers build
+  manifests and persists immutable Story/Lab revisions with their dependencies.
 
-- `cockpit`
-  - Prototypisches Executive Cockpit Frontend.
-  - Ziel: komplette UI-Erfahrung als Ausgangspunkt, später in modulare RFAs zerlegen.
-  - Enthält initiale Prototyp-Seite und statische Assets.
-
-- `storybook`
-  - Bestehendes Storybook- / Composition-Service.
-  - Soll später die gebauten RFAs indizieren und als Stories präsentieren.
+All three maintained services use TypeScript. The former Rust scaffold was removed.

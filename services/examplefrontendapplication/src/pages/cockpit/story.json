@@ -1,0 +1,19 @@
+{
+  "id": "cockpit-overview",
+  "kind": "static-rfa-states",
+  "description": "Whole-page mock contexts. Links select fixtures outside the RFA; no IFA events or backend transport are simulated.",
+  "states": [
+    {
+      "id": "default",
+      "name": "Default"
+    },
+    {
+      "id": "market-pressure",
+      "name": "Market Pressure"
+    },
+    {
+      "id": "growth-acceleration",
+      "name": "Growth Acceleration"
+    }
+  ]
+}

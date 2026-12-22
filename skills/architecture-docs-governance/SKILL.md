@@ -65,9 +65,9 @@ excerpts before deciding.
 
 ## Useful Starting Points
 
-- Architecture decisions: `doc/arc42/09-architecture-decisions.md`
+- Architecture decisions: `doc/adr/README.md`
 - Building blocks: `doc/arc42/05-building-blocks.md`
 - Runtime behavior: `doc/arc42/06-runtime-view.md`
 - Deployment: `doc/arc42/07-deployment-view.md`
 - Cross-cutting concepts: `doc/arc42/08-cross-cutting-concepts.md`
-- Risks and technical debt: `doc/arc42/11-risks-and-technical-debt.md`
+- Open choices and current limitations: `doc/arc42/README.md`

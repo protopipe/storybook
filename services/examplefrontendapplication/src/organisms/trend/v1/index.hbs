@@ -1,0 +1,7 @@
+<svg class="{{kind}}" viewBox="0 0 {{width}} {{height}}" role="img" aria-label="Trend with experiment markers">
+  <path d="{{path}}" fill="none" stroke="var(--red3)" stroke-width="2" />
+  {{#each markers}}
+  <circle class="financial-event" cx="{{x}}" cy="{{y}}" r="3.5"><title>{{label}}</title></circle>
+  {{#if labelX}}<text x="{{labelX}}" y="{{labelY}}" class="annotations">{{label}}</text>{{/if}}
+  {{/each}}
+</svg>

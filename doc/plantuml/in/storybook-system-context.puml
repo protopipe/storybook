@@ -1,0 +1,23 @@
+@startuml
+title Storybook development and verification boundaries
+actor "UX / Frontend" as User
+actor "Developer / CI" as Dev
+rectangle "TypeScript workspace" {
+  component "Example frontend" as Example
+  component "Frontend tooling" as Tooling
+  component "Storybook catalog and authoring" as Storybook
+  database "Immutable Story / Lab revisions" as Store
+  component "Cucumber.js + TypeScript steps" as BDD
+  component "Playwright visual contracts" as Browser
+}
+component "Composer (external contract reference)" as Composer
+Example --> Tooling : compile pure RFA
+Example --> Storybook : published manifest and artifacts
+User --> Storybook
+Storybook --> Store
+Dev --> BDD
+Dev --> Browser
+BDD --> Storybook : isolated service / browser
+Browser --> Storybook
+Tooling ..> Composer : compatible artifact ABI
+@enduml

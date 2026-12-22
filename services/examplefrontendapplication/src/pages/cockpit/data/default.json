@@ -1,0 +1,958 @@
+{
+  "title": "Protopipe Executive Cockpit",
+  "brand": {
+    "name": "Protopipe",
+    "subtitle": "Executive Strategy Cockpit"
+  },
+  "controls": [
+    {
+      "label": "90d",
+      "type": "range",
+      "active": true
+    },
+    {
+      "label": "180d",
+      "type": "range",
+      "active": false
+    },
+    {
+      "label": "YTD",
+      "type": "range",
+      "active": false
+    },
+    {
+      "label": "Budget",
+      "type": "sort",
+      "active": true
+    },
+    {
+      "label": "Capacity",
+      "type": "sort",
+      "active": false
+    },
+    {
+      "label": "Priority",
+      "type": "sort",
+      "active": false
+    },
+    {
+      "label": "Momentum",
+      "type": "sort",
+      "active": false
+    },
+    {
+      "label": "Executive Mode",
+      "type": "mode",
+      "active": false
+    }
+  ],
+  "hero": {
+    "title": "Executive Strategy Overview",
+    "description": "Strategies as durable management objects: budget, capacity, priority, evidence, friction, risk mitigation, and KPI momentum in a single view."
+  },
+  "direction": {
+    "health": {
+      "title": "Overall Strategy Health",
+      "description": "Aggregated strategy health with compact financial instruments reflecting the company state.",
+      "tag": "Company Direction",
+      "score": 72,
+      "label": "Health",
+      "statusRows": [
+        {
+          "label": "Momentum",
+          "value": "+12%"
+        },
+        {
+          "label": "Trend",
+          "value": "Accelerating"
+        },
+        {
+          "label": "Healthy Strategies",
+          "value": "4 / 5"
+        },
+        {
+          "label": "Critical Strategy",
+          "value": "1"
+        }
+      ],
+      "capacityPercent": "100%",
+      "capacityNote": "Strategic capacity allocation across all active strategies",
+      "capacitySegments": [
+        {
+          "width": 30,
+          "opacity": 1
+        },
+        {
+          "width": 24,
+          "opacity": 0.86
+        },
+        {
+          "width": 22,
+          "opacity": 0.72
+        },
+        {
+          "width": 10,
+          "opacity": 0.58
+        },
+        {
+          "width": 14,
+          "opacity": 0.44
+        }
+      ],
+      "capacityBreakdown": "30% Enterprise · 24% Profitability · 22% AI · 10% Resilience · 14% Ops",
+      "financialCards": [
+        {
+          "label": "Liquidity",
+          "value": "CHF 18.4M",
+          "delta": "Runway 14.2 months",
+          "chart": {
+            "kind": "mini-spark",
+            "width": 260,
+            "height": 30,
+            "path": "M0 23 L26 21 L52 22 L78 16 L104 17 L130 12 L156 13 L182 8 L208 9 L234 5 L260 6",
+            "markers": [
+              {
+                "x": 78.0,
+                "y": 16.0,
+                "label": "Partner pilot launched · possible liquidity impact through onboarding spend"
+              },
+              {
+                "x": 182.0,
+                "y": 8.0,
+                "label": "Budget shifted to partner enablement · liquidity remained stable"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Revenue",
+          "value": "CHF 42.7M",
+          "delta": "+8.4% vs. previous period",
+          "chart": {
+            "kind": "mini-spark",
+            "width": 260,
+            "height": 30,
+            "path": "M0 24 L32 23 L64 20 L96 19 L128 15 L160 13 L192 10 L224 8 L260 4",
+            "markers": [
+              {
+                "x": 78.0,
+                "y": 20.0,
+                "label": "Partner pilot launched · revenue acceleration followed"
+              },
+              {
+                "x": 160.0,
+                "y": 13.0,
+                "label": "AI pricing test launched · possible contribution to revenue growth"
+              },
+              {
+                "x": 182.0,
+                "y": 11.0,
+                "label": "Partner enablement budget shift · correlation with continued revenue growth"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Costs",
+          "value": "CHF 31.1M",
+          "delta": "Cloud +12%, People +4%",
+          "chart": {
+            "kind": "mini-spark",
+            "width": 260,
+            "height": 30,
+            "path": "M0 9 L30 11 L60 10 L90 14 L120 12 L150 18 L180 20 L210 22 L235 23 L260 24",
+            "markers": [
+              {
+                "x": 78.0,
+                "y": 13.0,
+                "label": "Partner pilot launched · onboarding costs began to increase"
+              },
+              {
+                "x": 160.0,
+                "y": 19.0,
+                "label": "AI pricing test expanded · inference and infrastructure costs increased"
+              },
+              {
+                "x": 210.0,
+                "y": 22.0,
+                "label": "Cloud cost spike detected · strong correlation with cost increase"
+              }
+            ]
+          }
+        },
+        {
+          "label": "Provisions",
+          "value": "CHF 3.8M",
+          "delta": "2 open exposure reviews",
+          "chart": {
+            "kind": "mini-spark",
+            "width": 260,
+            "height": 30,
+            "path": "M0 8 L32 9 L64 11 L96 14 L128 13 L160 18 L192 21 L224 20 L260 19",
+            "markers": [
+              {
+                "x": 96.0,
+                "y": 14.0,
+                "label": "Regulatory review started · additional exposure assessed"
+              },
+              {
+                "x": 192.0,
+                "y": 21.0,
+                "label": "AI compliance scope expanded · provisions increased"
+              }
+            ]
+          }
+        }
+      ]
+    },
+    "reality": {
+      "title": "Reality Signal Matrix",
+      "description": "Quadrants show decision confidence, overall trends, and the four strongest relevant signal changes in the selected period.",
+      "tag": "Impact × Delta",
+      "quadrants": [
+        {
+          "title": "Internal + Controllable",
+          "confidence": 92,
+          "trend": "+8%",
+          "signals": 128,
+          "metrics": [
+            {
+              "arrow": "↑",
+              "label": "Margin",
+              "value": "+6.2%"
+            },
+            {
+              "arrow": "↑",
+              "label": "Deployment Frequency",
+              "value": "+11%"
+            },
+            {
+              "arrow": "↓",
+              "label": "Defect Rate",
+              "value": "-4.8%"
+            },
+            {
+              "arrow": "↑",
+              "label": "Capacity Utilization",
+              "value": "+3.1%"
+            }
+          ]
+        },
+        {
+          "title": "Internal + Uncontrollable",
+          "confidence": 63,
+          "trend": "-3%",
+          "signals": 74,
+          "metrics": [
+            {
+              "arrow": "↓",
+              "label": "Knowledge Distribution",
+              "value": "-9.4%"
+            },
+            {
+              "arrow": "↑",
+              "label": "Architecture Coupling",
+              "value": "+7.2%"
+            },
+            {
+              "arrow": "↓",
+              "label": "Team Stability",
+              "value": "-5.5%"
+            },
+            {
+              "arrow": "↑",
+              "label": "Critical Expert Load",
+              "value": "+6.8%"
+            }
+          ]
+        },
+        {
+          "title": "External + Controllable",
+          "confidence": 48,
+          "trend": "+12%",
+          "signals": 51,
+          "metrics": [
+            {
+              "arrow": "↑",
+              "label": "Partner Pipeline",
+              "value": "+18%"
+            },
+            {
+              "arrow": "↑",
+              "label": "Brand Reach",
+              "value": "+14%"
+            },
+            {
+              "arrow": "↑",
+              "label": "Sales Opportunities",
+              "value": "+9.6%"
+            },
+            {
+              "arrow": "↓",
+              "label": "Acquisition Cost",
+              "value": "-3.9%"
+            }
+          ]
+        },
+        {
+          "title": "External + Uncontrollable",
+          "confidence": 29,
+          "trend": "-18%",
+          "signals": 26,
+          "metrics": [
+            {
+              "arrow": "↑",
+              "label": "Cloud Costs",
+              "value": "+7.1%"
+            },
+            {
+              "arrow": "↑",
+              "label": "Interest Rates",
+              "value": "+4.0%"
+            },
+            {
+              "arrow": "↓",
+              "label": "Market Demand",
+              "value": "-6.3%"
+            },
+            {
+              "arrow": "↑",
+              "label": "Regulatory Exposure",
+              "value": "+5.7%"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "strategies": [
+    {
+      "selected": true,
+      "slug": "enterprise-expansion",
+      "name": "Enterprise Expansion",
+      "timeline": "Q2–Q4 2026",
+      "owner": "CEO / CPO",
+      "priority": "Critical",
+      "budget": "CHF 5.2M",
+      "remaining": "CHF 1.8M",
+      "burnRate": 65,
+      "capacity": "30%",
+      "capacityPercent": 30,
+      "clusters": [
+        {
+          "type": "negative",
+          "title": "Negative Flows",
+          "question": "What is currently slowing the strategy down?",
+          "items": [
+            {
+              "label": "understood",
+              "value": 3
+            },
+            {
+              "label": "diagnoses",
+              "value": 2
+            },
+            {
+              "label": "countermeasures",
+              "value": 2
+            }
+          ],
+          "barWidth": 66,
+          "barLabel": "Friction control level"
+        },
+        {
+          "type": "positive",
+          "title": "Positive Drivers",
+          "question": "Why should the strategy work?",
+          "items": [
+            {
+              "label": "confirmed",
+              "value": 4
+            },
+            {
+              "label": "open",
+              "value": 2
+            },
+            {
+              "label": "disproved",
+              "value": 1
+            }
+          ],
+          "barWidth": 78,
+          "barLabel": "Assumption evidence level"
+        },
+        {
+          "type": "risks",
+          "title": "Risks",
+          "question": "What could threaten the strategy in the future?",
+          "items": [
+            {
+              "label": "mitigated",
+              "value": 2
+            },
+            {
+              "label": "in mitigation",
+              "value": 3
+            },
+            {
+              "label": "unmitigated",
+              "value": 1
+            },
+            {
+              "label": "Review",
+              "value": "Jul 18"
+            }
+          ],
+          "barWidth": 66,
+          "barLabel": "Control level",
+          "footer": "Expected effect: exposure decreases"
+        }
+      ],
+      "momentum": {
+        "status": "positive"
+      },
+      "kpis": [
+        {
+          "label": "ARR",
+          "type": "pos"
+        },
+        {
+          "label": "Churn",
+          "type": "neg"
+        },
+        {
+          "label": "Sales Cycle",
+          "type": "ext"
+        },
+        {
+          "label": "Conversion",
+          "type": "ext"
+        }
+      ],
+      "chart": {
+        "kind": "spark",
+        "width": 520,
+        "height": 58,
+        "path": "M4 49 C62 47 98 43 144 45 S226 31 278 29 S378 18 516 8",
+        "markers": [
+          {
+            "x": 144,
+            "y": 45,
+            "label": "Partner pilot",
+            "labelX": 108,
+            "labelY": 34
+          },
+          {
+            "x": 378,
+            "y": 18,
+            "label": "Budget shift",
+            "labelX": 340,
+            "labelY": 10
+          }
+        ]
+      }
+    },
+    {
+      "selected": false,
+      "slug": "profitability-first",
+      "name": "Profitability First",
+      "timeline": "Q3 2026–Q1 2027",
+      "owner": "CFO",
+      "priority": "High",
+      "budget": "CHF 3.7M",
+      "remaining": "CHF 0.8M",
+      "burnRate": 78,
+      "capacity": "24%",
+      "capacityPercent": 24,
+      "clusters": [
+        {
+          "type": "negative",
+          "title": "Negative Flows",
+          "question": "What is currently slowing the strategy down?",
+          "items": [
+            {
+              "label": "understood",
+              "value": 3
+            },
+            {
+              "label": "diagnoses",
+              "value": 2
+            },
+            {
+              "label": "countermeasures",
+              "value": 2
+            }
+          ],
+          "barWidth": 49,
+          "barLabel": "Friction control level"
+        },
+        {
+          "type": "positive",
+          "title": "Positive Drivers",
+          "question": "Why should the strategy work?",
+          "items": [
+            {
+              "label": "confirmed",
+              "value": 4
+            },
+            {
+              "label": "open",
+              "value": 2
+            },
+            {
+              "label": "disproved",
+              "value": 1
+            }
+          ],
+          "barWidth": 61,
+          "barLabel": "Assumption evidence level"
+        },
+        {
+          "type": "risks",
+          "title": "Risks",
+          "question": "What could threaten the strategy in the future?",
+          "items": [
+            {
+              "label": "mitigated",
+              "value": 2
+            },
+            {
+              "label": "in mitigation",
+              "value": 3
+            },
+            {
+              "label": "unmitigated",
+              "value": 1
+            },
+            {
+              "label": "Review",
+              "value": "Jul 18"
+            }
+          ],
+          "barWidth": 66,
+          "barLabel": "Control level",
+          "footer": "Expected effect: exposure decreases"
+        }
+      ],
+      "momentum": {
+        "status": "neutral"
+      },
+      "kpis": [
+        {
+          "label": "Margin",
+          "type": "pos"
+        },
+        {
+          "label": "Liquidity",
+          "type": "neg"
+        },
+        {
+          "label": "Cloud Costs",
+          "type": "ext"
+        }
+      ],
+      "chart": {
+        "kind": "spark",
+        "width": 520,
+        "height": 58,
+        "path": "M4 30 C70 29 108 25 158 31 S250 26 312 28 S414 21 516 23",
+        "markers": [
+          {
+            "x": 88,
+            "y": 27,
+            "label": "Cost review",
+            "labelX": 52,
+            "labelY": 16
+          }
+        ]
+      }
+    },
+    {
+      "selected": false,
+      "slug": "ai-first-productization",
+      "name": "AI-First Productization",
+      "timeline": "Q2–Q4 2026",
+      "owner": "CTO / CPO",
+      "priority": "Critical",
+      "budget": "CHF 4.4M",
+      "remaining": "CHF 2.3M",
+      "burnRate": 48,
+      "capacity": "22%",
+      "capacityPercent": 22,
+      "clusters": [
+        {
+          "type": "negative",
+          "title": "Negative Flows",
+          "question": "What is currently slowing the strategy down?",
+          "items": [
+            {
+              "label": "understood",
+              "value": 3
+            },
+            {
+              "label": "diagnoses",
+              "value": 2
+            },
+            {
+              "label": "countermeasures",
+              "value": 2
+            }
+          ],
+          "barWidth": 60,
+          "barLabel": "Friction control level"
+        },
+        {
+          "type": "positive",
+          "title": "Positive Drivers",
+          "question": "Why should the strategy work?",
+          "items": [
+            {
+              "label": "confirmed",
+              "value": 4
+            },
+            {
+              "label": "open",
+              "value": 2
+            },
+            {
+              "label": "disproved",
+              "value": 1
+            }
+          ],
+          "barWidth": 72,
+          "barLabel": "Assumption evidence level"
+        },
+        {
+          "type": "risks",
+          "title": "Risks",
+          "question": "What could threaten the strategy in the future?",
+          "items": [
+            {
+              "label": "mitigated",
+              "value": 2
+            },
+            {
+              "label": "in mitigation",
+              "value": 3
+            },
+            {
+              "label": "unmitigated",
+              "value": 1
+            },
+            {
+              "label": "Review",
+              "value": "Jul 18"
+            }
+          ],
+          "barWidth": 66,
+          "barLabel": "Control level",
+          "footer": "Expected effect: exposure decreases"
+        }
+      ],
+      "momentum": {
+        "status": "positive"
+      },
+      "kpis": [
+        {
+          "label": "Conversion",
+          "type": "pos"
+        },
+        {
+          "label": "ARR",
+          "type": "neg"
+        },
+        {
+          "label": "Cloud Costs",
+          "type": "ext"
+        }
+      ],
+      "chart": {
+        "kind": "spark",
+        "width": 520,
+        "height": 58,
+        "path": "M4 50 C60 45 112 39 172 37 S270 28 332 21 S424 14 516 7",
+        "markers": [
+          {
+            "x": 172,
+            "y": 37,
+            "label": "AI pilot",
+            "labelX": 142,
+            "labelY": 26
+          },
+          {
+            "x": 424,
+            "y": 14,
+            "label": "Pricing test",
+            "labelX": 385,
+            "labelY": 8
+          }
+        ]
+      }
+    },
+    {
+      "selected": false,
+      "slug": "market-resilience",
+      "name": "Market Resilience",
+      "timeline": "Q3 2026",
+      "owner": "CEO / CFO",
+      "priority": "Medium",
+      "budget": "CHF 2.1M",
+      "remaining": "CHF 1.5M",
+      "burnRate": 29,
+      "capacity": "10%",
+      "capacityPercent": 10,
+      "clusters": [
+        {
+          "type": "negative",
+          "title": "Negative Flows",
+          "question": "What is currently slowing the strategy down?",
+          "items": [
+            {
+              "label": "understood",
+              "value": 3
+            },
+            {
+              "label": "diagnoses",
+              "value": 2
+            },
+            {
+              "label": "countermeasures",
+              "value": 2
+            }
+          ],
+          "barWidth": 43,
+          "barLabel": "Friction control level"
+        },
+        {
+          "type": "positive",
+          "title": "Positive Drivers",
+          "question": "Why should the strategy work?",
+          "items": [
+            {
+              "label": "confirmed",
+              "value": 4
+            },
+            {
+              "label": "open",
+              "value": 2
+            },
+            {
+              "label": "disproved",
+              "value": 1
+            }
+          ],
+          "barWidth": 55,
+          "barLabel": "Assumption evidence level"
+        },
+        {
+          "type": "risks",
+          "title": "Risks",
+          "question": "What could threaten the strategy in the future?",
+          "items": [
+            {
+              "label": "mitigated",
+              "value": 2
+            },
+            {
+              "label": "in mitigation",
+              "value": 3
+            },
+            {
+              "label": "unmitigated",
+              "value": 1
+            },
+            {
+              "label": "Review",
+              "value": "Jul 18"
+            }
+          ],
+          "barWidth": 66,
+          "barLabel": "Control level",
+          "footer": "Expected effect: exposure decreases"
+        }
+      ],
+      "momentum": {
+        "status": "neutral"
+      },
+      "kpis": [
+        {
+          "label": "Liquidity",
+          "type": "pos"
+        },
+        {
+          "label": "Churn",
+          "type": "neg"
+        },
+        {
+          "label": "ARR",
+          "type": "ext"
+        }
+      ],
+      "chart": {
+        "kind": "spark",
+        "width": 520,
+        "height": 58,
+        "path": "M4 31 C66 25 118 34 174 29 S270 26 330 32 S426 26 516 30",
+        "markers": [
+          {
+            "x": 286,
+            "y": 28,
+            "label": "Market signal",
+            "labelX": 244,
+            "labelY": 17
+          }
+        ]
+      }
+    },
+    {
+      "selected": false,
+      "slug": "operational-excellence",
+      "name": "Operational Excellence",
+      "timeline": "Q2–Q3 2026",
+      "owner": "COO / CTO",
+      "priority": "High",
+      "budget": "CHF 2.8M",
+      "remaining": "CHF 0.4M",
+      "burnRate": 86,
+      "capacity": "14%",
+      "capacityPercent": 14,
+      "clusters": [
+        {
+          "type": "negative",
+          "title": "Negative Flows",
+          "question": "What is currently slowing the strategy down?",
+          "items": [
+            {
+              "label": "understood",
+              "value": 3
+            },
+            {
+              "label": "diagnoses",
+              "value": 2
+            },
+            {
+              "label": "countermeasures",
+              "value": 2
+            }
+          ],
+          "barWidth": 36,
+          "barLabel": "Friction control level"
+        },
+        {
+          "type": "positive",
+          "title": "Positive Drivers",
+          "question": "Why should the strategy work?",
+          "items": [
+            {
+              "label": "confirmed",
+              "value": 4
+            },
+            {
+              "label": "open",
+              "value": 2
+            },
+            {
+              "label": "disproved",
+              "value": 1
+            }
+          ],
+          "barWidth": 48,
+          "barLabel": "Assumption evidence level"
+        },
+        {
+          "type": "risks",
+          "title": "Risks",
+          "question": "What could threaten the strategy in the future?",
+          "items": [
+            {
+              "label": "mitigated",
+              "value": 2
+            },
+            {
+              "label": "in mitigation",
+              "value": 3
+            },
+            {
+              "label": "unmitigated",
+              "value": 1
+            },
+            {
+              "label": "Review",
+              "value": "Jul 18"
+            }
+          ],
+          "barWidth": 66,
+          "barLabel": "Control level",
+          "footer": "Expected effect: exposure decreases"
+        }
+      ],
+      "momentum": {
+        "status": "negative"
+      },
+      "kpis": [
+        {
+          "label": "Margin",
+          "type": "pos"
+        },
+        {
+          "label": "Cloud Costs",
+          "type": "neg"
+        },
+        {
+          "label": "Sales Cycle",
+          "type": "ext"
+        }
+      ],
+      "chart": {
+        "kind": "spark",
+        "width": 520,
+        "height": 58,
+        "path": "M4 12 C66 15 118 20 174 27 S276 34 342 40 S438 47 516 51",
+        "markers": [
+          {
+            "x": 112,
+            "y": 20,
+            "label": "Cloud spike",
+            "labelX": 72,
+            "labelY": 10
+          },
+          {
+            "x": 342,
+            "y": 40,
+            "label": "Ops change",
+            "labelX": 306,
+            "labelY": 30
+          }
+        ]
+      }
+    }
+  ],
+  "detail": {
+    "title": "Enterprise Expansion",
+    "blocks": [
+      {
+        "class": "",
+        "title": "Primary Friction",
+        "value": "The sales cycle exceeds the target range by 21 days."
+      },
+      {
+        "class": "",
+        "title": "Largest Open Assumption",
+        "value": "The partner network can scale without proportional increases in onboarding costs."
+      },
+      {
+        "class": "",
+        "title": "Most Critical Risk",
+        "value": "Aggressive response from an established competitor."
+      }
+    ],
+    "question": "Should budget shift from growth marketing to partner enablement?",
+    "ctaTarget": "enterprise-expansion",
+    "budget": {
+      "allocated": "CHF 5.2M",
+      "spent": "CHF 3.4M",
+      "remaining": "CHF 1.8M",
+      "burnRate": 65
+    }
+  }
+}

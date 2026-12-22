@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Protopipe Storybook</title><link rel="stylesheet" href="/style.css"><script type="module" src="/app.js"></script></head>
+<body>
+<header class="masthead"><a class="brand" href="/">Protopipe <span>Storybook</span></a><span class="eyebrow">Frontend & UX workspace</span></header>
+<div id="lab-banner" role="status" hidden><strong id="lab-label"></strong><button id="leave-lab">Leave Lab</button></div>
+<div class="workspace"><aside class="sidebar"><p class="eyebrow">Workspace</p><nav aria-label="Workspace"><button data-view="catalog" aria-current="page">Applications <span id="app-count">0</span></button><button data-view="stories">Stories <span id="story-count">0</span></button><button data-view="labs">Labs <span id="lab-count">0</span></button></nav><p class="sidebar-note">Applications → Pages → Templates → Organisms → Molecules → Atoms</p></aside>
+<main>
+<section id="catalog-view"><p class="eyebrow">Discover / Explore / Compose</p><h1>Your application landscape.</h1><p class="intro">Explore frontend components in context. Turn their states into reviewable stories and share experiments through Labs.</p><div id="applications" class="cards"></div></section>
+<section id="stories-view" hidden><p class="eyebrow">Shared reviews</p><h1>Stories</h1><p class="intro">Saved sequences of component states, ready to walk through together.</p><div id="stories" class="cards"></div></section>
+<section id="labs-view" hidden><p class="eyebrow">Explore alternatives</p><h1>Labs</h1><p class="intro">Choose a saved configuration. Your selection changes your own preview.</p><div id="labs" class="cards"></div></section>
+<p id="message" role="alert" hidden></p>
+<section id="inspector" hidden><div class="inspector-heading"><div><p id="breadcrumb" class="eyebrow"></p><h2 id="component-name"></h2></div><div class="actions"><button id="new-story">Create story</button><button id="new-lab" class="primary">Create Lab</button></div></div><div class="preview-controls"><label>State <select id="state-select"></select></label><span id="preview-label">Current default</span><div id="story-controls" hidden><button id="previous-step">Previous step</button><button id="next-step">Next step</button></div></div><iframe id="preview" title="Component preview" sandbox="allow-same-origin"></iframe><details><summary>Component details</summary><p id="artifact-details"></p><ul id="contracts"></ul><p id="internal-templates"></p></details></section>
+</main></div>
+<dialog id="author-dialog"><form id="author-form"><div class="dialog-heading"><h2 id="dialog-title">Create story</h2><button type="button" id="close-dialog" aria-label="Close">×</button></div><label>Name<input id="record-title" name="title" required maxlength="120" autocomplete="off"></label><label id="states-label">Story steps<select id="record-states" multiple size="3" required></select></label><p id="author-help" class="muted"></p><p id="form-error" role="alert"></p><button type="submit" class="primary">Save</button></form></dialog>
+</body></html>

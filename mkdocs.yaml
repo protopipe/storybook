@@ -1,8 +1,8 @@
-site_name: Protopipe Scaffold
-site_description: Polyglot scaffold aligned with Protopipe Noesis guidelines
-repo_url: https://github.com/protopipe/scaffold
+site_name: Protopipe Storybook
+site_description: Executable frontend specifications and validation for Protopipe
+repo_url: https://github.com/protopipe/storybook
 docs_dir: .
-site_dir: /tmp/protopipe-scaffold-site
+site_dir: /tmp/protopipe-storybook-site
 
 theme:
   name: material
@@ -10,12 +10,16 @@ theme:
 nav:
   - Home: README.md
   - Architecture:
-      - Overview: doc/arch42/README.md
-      - "01: Introduction and Goals": doc/arch42/01-introduction.md
-      - "02: Constraints": doc/arch42/02-constraints.md
-      - "03: System Context": doc/arch42/03-context.md
-      - "04: Building Block View": doc/arch42/04-building-blocks.md
-      - "05: Runtime View": doc/arch42/05-runtime-view.md
+      - Overview: doc/arc42/README.md
+      - "01: Introduction and Goals": doc/arc42/01-introduction.md
+      - "02: Constraints": doc/arc42/02-constraints.md
+      - "03: System Context": doc/arc42/03-context.md
+      - "04: Solution Strategy": doc/arc42/04-solution-strategy.md
+      - "05: Building Block View": doc/arc42/05-building-blocks.md
+      - "06: Runtime View": doc/arc42/06-runtime-view.md
+      - "07: Deployment and Build": doc/arc42/07-deployment-view.md
+      - "08: Contracts and Template ABI": doc/arc42/08-cross-cutting-concepts.md
+      - "10: Quality and Verification": doc/arc42/10-quality-requirements.md
   - Decisions:
       - ADR Index: doc/adr/README.md
       - "0001: Scaffold as Project Basis": doc/adr/0001-use-this-scaffold-as-project-basis.md
@@ -25,6 +29,11 @@ nav:
       - "0005: WireMock": doc/adr/0005-use-wiremock-for-http-dependency-tests.md
       - "0006: Cucumber": doc/adr/0006-use-cucumber-for-blackbox-acceptance-tests.md
       - "0007: k6": doc/adr/0007-use-k6-for-load-feedback.md
+      - "0008: Static Stories and Production Composition": doc/adr/0008-separate-static-story-execution-from-production-composition.md
+      - "0009: Cockpit Page RFA": doc/adr/0009-build-cockpit-as-a-pure-page-rfa-with-a-rendering-data-contract.md
+      - "0010: Playwright and Visual Contracts": doc/adr/0010-use-playwright-for-browser-and-visual-contract-tests.md
+      - "0011: Example, Tooling and Storybook": doc/adr/0011-separate-example-tooling-and-storybook-authoring.md
+      - "0012: TypeScript and Cucumber.js": doc/adr/0012-use-typescript-and-cucumber-js-and-remove-rust-scaffold.md
   - Agents:
       - Overview: agents/README.md
       - Project Guidelines: agents/project-guidelines.md

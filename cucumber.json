@@ -1,0 +1,56 @@
+{
+  "default": {
+    "paths": [
+      "tests/bdd/features/**/*.feature"
+    ],
+    "import": [
+      "tests/bdd/support/**/*.ts",
+      "tests/bdd/steps/**/*.ts"
+    ],
+    "format": [
+      "progress",
+      "json:reports/cucumber.json"
+    ],
+    "parallel": 1,
+    "tags": "not @WIP and not @wip"
+  },
+  "wip": {
+    "paths": [
+      "tests/bdd/features/**/*.feature"
+    ],
+    "import": [
+      "tests/bdd/support/**/*.ts",
+      "tests/bdd/steps/**/*.ts"
+    ],
+    "format": [
+      "progress",
+      "json:reports/cucumber.json"
+    ],
+    "parallel": 1,
+    "tags": "@WIP or @wip"
+  },
+  "focused": {
+    "import": [
+      "tests/bdd/support/**/*.ts",
+      "tests/bdd/steps/**/*.ts"
+    ],
+    "format": [
+      "progress",
+      "json:reports/cucumber.json"
+    ],
+    "parallel": 1,
+    "tags": "not @WIP and not @wip"
+  },
+  "wip-focused": {
+    "import": [
+      "tests/bdd/support/**/*.ts",
+      "tests/bdd/steps/**/*.ts"
+    ],
+    "format": [
+      "progress",
+      "json:reports/cucumber.json"
+    ],
+    "parallel": 1,
+    "tags": "@WIP or @wip"
+  }
+}

@@ -6,3 +6,12 @@
 doc/plantuml/out/*
 !doc/plantuml/out/.gitkeep
 
+
+/node_modules/
+/playwright-report/
+/test-results/
+/.test-data/
+/services/storybook/.data/
+**/.build/
+**/node_modules/
+/reports/

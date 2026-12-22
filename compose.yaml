@@ -1,91 +1,113 @@
-name: protopipe-scaffold
-
-x-rust-env: &rust-env
-  RUST_LOG: info
-  BIND_ADDR: 0.0.0.0:8080
-  UPSTREAM_BASE_URL: http://wiremock:8080
-
+name: protopipe-storybook
 services:
-  rust-example:
-    build:
-      context: ./services/rust-example
-      dockerfile: Containerfile
-    environment:
-      <<: *rust-env
-    ports:
-      - "8080:8080"
-    depends_on:
-      - wiremock
-    profiles:
-      - dev
-      - test
-      - load
-      - ci
-
-  wiremock:
-    image: wiremock/wiremock:3.13.2
-    command:
-      - --global-response-templating
-      - --verbose
-    ports:
-      - "8081:8080"
-    profiles:
-      - dev
-      - test
-      - load
-      - ci
-
-  test-bdd:
-    image: rust:1.95-bookworm
+  test-frontend:
+    image: mcr.microsoft.com/playwright:v1.66.1-noble
+    init: true
+    shm_size: 1gb
     working_dir: /workspace
     volumes:
-      - .:/workspace:Z
+    - .:/workspace:Z
+    - frontend-node-modules:/workspace/node_modules
+    - frontend-npm-cache:/npm-cache
     environment:
-      SERVICE_BASE_URL: http://rust-example:8080
-      WIREMOCK_BASE_URL: http://wiremock:8080
-      CUCUMBER_FEATURES: /workspace/tests/bdd/features
+      npm_config_cache: /npm-cache
     command:
-      - cargo
-      - test
-      - --manifest-path
-      - tests/bdd/Cargo.toml
-      - --test
-      - cucumber
-    depends_on:
-      - rust-example
-      - wiremock
-    profiles:
-      - test
-      - ci
+    - sh
+    - -ec
+    - 'npm ci --no-audit --no-fund
 
-  test-load:
-    image: grafana/k6:1.0.0
-    working_dir: /scripts
+      npm run typecheck
+
+      npm test
+
+      npm run test:bdd
+
+      npm run test:browser
+
+      '
+    profiles:
+    - frontend
+  storybook:
+    image: node:24-bookworm-slim
+    working_dir: /workspace
     volumes:
-      - ./tests/load:/scripts:Z
+    - .:/workspace:Z
+    - frontend-node-modules:/workspace/node_modules
+    - frontend-npm-cache:/npm-cache
+    - storybook-data:/storybook-data
     environment:
-      SERVICE_BASE_URL: http://rust-example:8080
-      WIREMOCK_BASE_URL: http://wiremock:8080
+      npm_config_cache: /npm-cache
+      HOST: 0.0.0.0
+      PORT: 3000
+      STORYBOOK_DATA_DIR: /storybook-data
+    ports:
+    - 3000:3000
     command:
-      - run
-      - /scripts/hello-smoke.js
-    depends_on:
-      - rust-example
-      - wiremock
-    profiles:
-      - load
+    - sh
+    - -ec
+    - 'npm ci --no-audit --no-fund
 
+      npm run build
+
+      npm start
+
+      '
+    profiles:
+    - storybook
+    - load
   docs:
     image: squidfunk/mkdocs-material:9
     working_dir: /docs
     volumes:
-      - .:/docs:Z
+    - .:/docs:Z
     ports:
-      - "8000:8000"
+    - 8000:8000
     command:
-      - serve
-      - -f
-      - mkdocs.yaml
-      - --dev-addr=0.0.0.0:8000
+    - serve
+    - -f
+    - mkdocs.yaml
+    - --dev-addr=0.0.0.0:8000
     profiles:
-      - docs
+    - docs
+  test-bdd:
+    image: mcr.microsoft.com/playwright:v1.66.1-noble
+    init: true
+    shm_size: 1gb
+    working_dir: /workspace
+    volumes:
+    - .:/workspace:Z
+    - frontend-node-modules:/workspace/node_modules
+    - frontend-npm-cache:/npm-cache
+    environment:
+      npm_config_cache: /npm-cache
+    command:
+    - sh
+    - -ec
+    - 'npm ci --no-audit --no-fund
+
+      npm run typecheck
+
+      npm run test:bdd
+
+      '
+    profiles:
+    - test
+    - ci
+  test-load:
+    image: grafana/k6:1.0.0
+    working_dir: /scripts
+    volumes:
+    - ./tests/load:/scripts:Z
+    environment:
+      STORYBOOK_BASE_URL: http://storybook:3000
+    command:
+    - run
+    - /scripts/storybook-smoke.ts
+    depends_on:
+    - storybook
+    profiles:
+    - load
+volumes:
+  frontend-node-modules: null
+  frontend-npm-cache: null
+  storybook-data: null

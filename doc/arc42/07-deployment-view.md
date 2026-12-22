@@ -1,0 +1,67 @@
+# 07 Deployment and Build View
+
+Status: target deployment separation; frontend pipeline and Lab persistence
+mechanisms still require implementation.
+
+## 7.1 Where things are built and executed
+
+| Output/activity | Built or prepared where | Executed/served where |
+| --- | --- | --- |
+| RFA/IFA artifacts, CSS/JS/assets | Component project through local/CI build adapter | Composer in production; compatible browser adapter in static stories |
+| Static page states and story package | Storybook build orchestration locally/CI | Static host, e.g. GitHub Pages, and visitor's browser |
+| Scenario fixtures and mock behavior | Versioned with scenarios; packaged by build | Local/CI runner or published browser simulator |
+| Contract candidates and verification reports | Scenario export and CI | Backend provider verification and review tooling |
+| Lab revision and default baseline references | Storybook authoring/persistence/publication path | Storybook runtime; storage technology open |
+| Composer and real transport dependencies | Platform repositories and isolated test setup | Local/CI integration or dedicated preview environment |
+| Production pages and experiments | Platform deployment tooling | Production Composer/Operator/Message Bridge, separate from Storybook |
+
+## 7.2 Static hosting limits
+
+Static hosting serves published files; it does not provide a shared mutable Lab
+database. Persisting new Lab revisions for all users therefore requires either
+publishing immutable configuration files through a build/write workflow or an
+external persistence API. The choice remains open. A static read/playback path
+is compatible with a separate authoring/write path.
+
+Only already-published immutable Lab data can be activated from its deeplink.
+The default baseline is an explicit published representation of the current
+production-default configuration; how it is synchronized and how freshness is
+shown remain open. Static hosting must not implicitly read production secrets
+or require direct access to production runtime services.
+
+## 7.3 Artifact lifecycle and cleanup
+
+Pin review dependencies to immutable identities, including mock data and
+corporate identity. Snapshot tags must resolve to an immutable build identity.
+Cleanup may remove old Labs or dependencies; availability checks must detect
+missing dependencies and display the agreed unavailable-Lab view. No promise
+of indefinite retention is made. Exact retention policies, registry integration
+and cleanup ownership are unresolved.
+
+No production deployment is performed by opening a story or activating a Lab.
+
+
+## 7.4 First authoring deployment
+
+The root npm workspace builds the example application and validates its manifest.
+`npm start` runs the Storybook Node service. Its plain browser assets and pinned
+preview HTML are static; the write/read API stores shared records under
+`STORYBOOK_DATA_DIR` (default `services/storybook/.data`). The Compose `storybook`
+profile binds port 3000 and preserves data in a named volume.
+
+The `frontend` test profile runs root Node and Playwright suites through
+`test-frontend`, using isolated test persistence. Tests do not write real authored
+Labs. A native restart preserves records; the test server deletes its temporary
+store. A standalone GitHub Pages export for saved catalog/Lab records is not yet
+implemented, and the authoring API has no production identity/access control.
+
+
+## 7.5 TypeScript runtime and acceptance pipeline
+
+Maintained sources use TypeScript. Node development/startup uses `tsx`; the
+Storybook browser entrypoint is compiled by `tsc` into the service `.build`
+directory. Example build tooling emits JavaScript RFA and ABI artifacts.
+The `frontend` Compose profile runs type checking, Node tests, Cucumber.js and
+Playwright. `test-bdd` in the `test`/`ci` profiles runs the Cucumber acceptance
+suite without a Rust toolchain. The load profile checks the actual Storybook
+catalog through k6, with no WireMock or Rust demo dependency.

@@ -1,0 +1,27 @@
+{
+  "name": "protopipe-storybook-workspace",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "services/frontend-tooling",
+    "services/examplefrontendapplication",
+    "services/storybook"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=@protopipe/examplefrontendapplication && npm run build --workspace=@protopipe/storybook",
+    "start": "npm start --workspace=@protopipe/storybook",
+    "test": "node --import tsx --test tests/framework/*.test.ts tests/storybook/*.test.ts services/examplefrontendapplication/test/*.test.ts",
+    "test:browser": "playwright test",
+    "test:all": "npm run typecheck && npm test && npm run test:bdd && npm run test:browser",
+    "typecheck": "tsc --noEmit",
+    "test:bdd": "npm run build && tsx tests/bdd/run.ts"
+  },
+  "devDependencies": {
+    "@cucumber/cucumber": "13.3.0",
+    "@playwright/test": "1.66.1",
+    "@types/k6": "2.4.1",
+    "@types/node": "26.6.12",
+    "tsx": "4.23.16",
+    "typescript": "5.9.3"
+  }
+}
