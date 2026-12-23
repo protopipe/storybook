@@ -52,9 +52,9 @@ test('story links switch resolved states and expose the consumer contract', asyn
 });
 
 test('same RFA renders through the browser ABI without external template dependencies', async ({ page }) => {
-  await page.goto('/artifacts/examplefrontendapplication/cockpit/default.html');
+  await page.goto('/');
+  await page.waitForFunction(() => Boolean(window.protopipeAbi));
   const data = read('../../dist/cockpit/mocks/default.json');
-  await page.addScriptTag({ url: '/artifacts/examplefrontendapplication/protopipe-abi.js' });
   const {registrations} = read('../../dist/cockpit/registrations.json');
   for (const {script} of registrations) {
     await page.addScriptTag({url: '/artifacts/examplefrontendapplication/cockpit/' + script});

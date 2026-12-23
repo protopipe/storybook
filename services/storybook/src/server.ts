@@ -1,3 +1,4 @@
+import {browserAdapter} from '@protopipe/frontend-runtime/browser';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Collection, Selection } from './models.ts';
 import http from 'node:http';
@@ -25,6 +26,7 @@ async function body(req: IncomingMessage): Promise<Selection> {
 }
 export function createApplication({ sources = defaultSources, dataDir = path.join(serviceRoot, '.data') }: { sources?: string[]; dataDir?: string } = {}) {
   const store = new Store(dataDir);
+  const runtime = browserAdapter();
   return http.createServer(async (req, res) => {
     const json = (status: number, value: unknown) => { res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(value)); };
     try {
@@ -41,6 +43,10 @@ export function createApplication({ sources = defaultSources, dataDir = path.joi
       }
       if (revision && revision[3] && req.method === 'GET') { json(200, store.public(store.read(revision[1] as Collection, revision[2], revision[3]))); return; }
       if (req.method !== 'GET') { json(405, { error: 'Method not allowed' }); return; }
+      if (pathname === '/runtime/protopipe-abi.js') {
+        res.writeHead(200, {'Content-Type': 'text/javascript; charset=utf-8'});
+        res.end(runtime); return;
+      }
       const artifact = pathname.match(/^\/artifacts\/([a-z0-9-]+)\/(.+)$/);
       if (artifact) {
         const application = discover(sources).find(item => item.id === artifact[1]);

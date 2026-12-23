@@ -1,11 +1,10 @@
-import ts from 'typescript';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
 import { compileRfaTree } from '@protopipe/frontend-tooling';
-import { createHost, type Render } from '@protopipe/frontend-tooling/host';
+import { createHost, type Render } from '@protopipe/frontend-runtime';
 import { Ajv } from 'ajv';
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -50,18 +49,6 @@ export function instantiate(tree: Map<string, string>) {
   return createHost(registry);
 }
 
-function browserAdapter() {
-  const file = fileURLToPath(import.meta.resolve('@protopipe/frontend-tooling/host'));
-  const {outputText} = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
-    compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022},
-  });
-  return `(function(exports){
-${outputText}
-window.protopipeAbi ??= exports.createBrowserAbi();
-})({});
-`;
-}
-
 function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 }
@@ -79,7 +66,7 @@ export function build({ output = path.join(root, 'dist'), state }: {output?: str
   for (const legacy of ['cockpit.js', 'cockpit.browser.js', 'protopipe-abi.js']) {
     fs.rmSync(path.join(pageDir, 'assets', legacy), {force:true});
   }
-  fs.writeFileSync(path.join(output, 'protopipe-abi.js'), browserAdapter());
+  fs.rmSync(path.join(output, 'protopipe-abi.js'), {force: true});
   const registrations = [];
   for (const [id, source] of tree) {
     const stem = id === pageId ? 'cockpit' : id;

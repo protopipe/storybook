@@ -6,5 +6,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.browser.json && tsx src/check-catalog.ts",
     "start": "tsx src/server.ts"
+  },
+  "dependencies": {
+    "@protopipe/frontend-runtime": "*"
   }
 }

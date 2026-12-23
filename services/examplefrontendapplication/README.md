@@ -59,7 +59,6 @@ backend domain model.
 
 ```text
 dist/index.html                          Entry into the stories
-dist/protopipe-abi.js                    Shared browser host
 dist/cockpit/<state>.html                Static mock-backed preview
              assets/cockpit.rfa.js       Browser Page registration
              assets/organisms/...        Browser child registrations
@@ -75,10 +74,11 @@ dist/cockpit/<state>.html                Static mock-backed preview
 ```
 
 The build parses Handlebars templates and emits engine-free JavaScript.
-For browser rendering load `dist/protopipe-abi.js` once, then the scripts
+Storybook loads its shared host from `/runtime/protopipe-abi.js`. For browser rendering load the scripts
 relative to `cockpit/registrations.json` in list order. Call
 `window.protopipeAbi.renderTemplate('p_cockpit_v1', data)`. Static previews
-already contain the HTML and need no scripts.
+already contain the HTML and need no scripts. The artifact repository delivers
+RFA records and registration scripts through the component archive.
 
 In a dedicated Composer environment post each JSON body identified by
 `registrations[].record` to `POST /config/rfas` in order, then register the

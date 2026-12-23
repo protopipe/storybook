@@ -13,7 +13,8 @@
     "build:artifact": "tsx src/build/package.ts"
   },
   "dependencies": {
-    "@protopipe/frontend-tooling": "*"
+    "@protopipe/frontend-tooling": "*",
+    "@protopipe/frontend-runtime": "*"
   },
   "devDependencies": {
     "ajv": "^8.20.0",

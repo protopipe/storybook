@@ -4,6 +4,7 @@
   "type": "module",
   "workspaces": [
     "services/frontend-tooling",
+    "services/frontend-runtime",
     "services/examplefrontendapplication",
     "services/storybook",
     "services/artifact-repository"

@@ -41,3 +41,35 @@ test('archive-only migration rejects present corrupt assets and dangling symlink
     assert.throws(() => generateRepository(input), /Symlink/);
   } finally {fs.rmSync(input.root, {recursive: true, force: true});}
 });
+
+test('migration removes old RFA and ABI CDN entries while retaining the original archive', () => {
+  const input = setup();
+  try {
+    const source = path.join(input.root, 'source');
+    const scripts = ['runtime/protopipe-abi.js', 'runtime/cockpit/assets/cockpit.rfa.js'];
+    fs.mkdirSync(path.join(source, 'runtime/cockpit/assets'), {recursive: true});
+    for (const script of scripts) fs.writeFileSync(path.join(source, script), script);
+    const artifact = packageArtifact({
+      directory: source, output: path.join(input.root, 'packages'), id: 'p_cockpit_v1',
+      version: '1.0.0', level: 'page', main: scripts[1],
+      files: scripts.map(script => ({path: script, kind: 'javascript'})),
+    });
+    fs.writeFileSync(input.config, stringify({apiVersion: 'protopipe.dev/v1', packages: [{archive: artifact.archive}]}));
+    const {index} = generateRepository(input);
+    const entry = index.entries.p_cockpit_v1[0];
+    const bytes = fs.readFileSync(path.join(input.output, entry.url));
+    entry.resources = artifact.manifest.files.map(file => {
+      const url = 'cdn/page/p_cockpit_v1/1.0.0/' + file.path;
+      const target = path.join(input.output, url);
+      fs.mkdirSync(path.dirname(target), {recursive: true});
+      fs.copyFileSync(path.join(source, file.path), target);
+      return {source: file.path, kind: 'javascript', url, sha256: file.sha256, size: fs.statSync(target).size};
+    });
+    fs.writeFileSync(input.indexFile, stringify(index));
+    const migrated = generateRepository(input).index.entries.p_cockpit_v1[0];
+    assert.deepEqual(migrated.resources, []);
+    assert.deepEqual(fs.readFileSync(path.join(input.output, migrated.url)), bytes);
+    for (const resource of entry.resources) assert.equal(fs.existsSync(path.join(input.output, resource.url)), false);
+    assert.deepEqual(generateRepository(input).index.entries.p_cockpit_v1[0], migrated);
+  } finally {fs.rmSync(input.root, {recursive: true, force: true});}
+});

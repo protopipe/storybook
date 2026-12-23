@@ -1,3 +1,4 @@
+import {browserAdapter} from '@protopipe/frontend-runtime/browser';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -70,7 +71,8 @@ test('export contains separate ABI registrations, fixture contracts and usable s
       assert.ok(html.includes('aria-current="page"'));
     }
     const sandbox = { window: {} as Window };
-    vm.runInNewContext(fs.readFileSync(path.join(output, 'protopipe-abi.js'), 'utf8'), sandbox);
+    assert.equal(fs.existsSync(path.join(output, 'protopipe-abi.js')), false);
+    vm.runInNewContext(browserAdapter(), sandbox);
     const {registrations} = JSON.parse(fs.readFileSync(path.join(result.pageDir, 'registrations.json'), 'utf8'));
     assert.equal(registrations.length, 3);
     for (const {script, record, id} of registrations) {

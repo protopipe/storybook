@@ -11,7 +11,7 @@ extensions. This document is not a completed machine-readable ABI specification.
 | IFA interaction model | Composer ADR-0011/0012/0013 | Model scenarios and preserve event-only interaction |
 | Page actions and experiment configuration | Composer `src/page/interaction.rs`, `src/experiment/config.rs`, namespace/include runtime | Honor action/channel and replacement semantics |
 | Transport envelope | Message Bridge `services/messagebridge/src/main.rs`; ADR-0014/0015 | Simulate/transport compatible events and preserve IDs |
-| Existing Cockpit browser ABI | `services/frontend-tooling/src/host.ts` | Recognize prototype limitations; do not assume event support |
+| Existing Cockpit browser ABI | `services/frontend-runtime/src/index.ts` | Recognize prototype limitations; do not assume event support |
 | Component states, scenarios and consumer expectations | Component-owned versioned sources; only prototype JSON states exist today | Compose, run, package and trace them |
 | Lab and story model | Storybook bounded context; initial static-state revision model in `services/storybook/src/store.ts` | Version immutable configurations and declare scenario semantics |
 | Provider contract | Backend provider owns implementation and verification | Export candidates and retain verification traceability |

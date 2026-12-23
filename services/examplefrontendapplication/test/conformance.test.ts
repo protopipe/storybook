@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import Handlebars from 'handlebars';
-import { createHost, type Render } from '@protopipe/frontend-tooling/host';
+import { createHost, type Render } from '@protopipe/frontend-runtime';
 import { compileCockpitTree, loadState, root } from '../src/build/cockpit.ts';
 
 const pageId = 'p_cockpit_v1';

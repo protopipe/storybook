@@ -19,14 +19,24 @@ const archiveURL = (id: string, version: string) => `packages/${identifier(id)}/
 const cdnPath = (manifest: ArtifactManifest, source: string) => `cdn/${manifest.level}/${manifest.id}/${manifest.version}/${safePath(source)}`;
 const encodePath = (relative: string) => relative.split('/').map(encodeURIComponent).join('/');
 const key = (manifest: ArtifactManifest) => `${manifest.id}/${manifest.version}`;
+function archiveOnly(manifest: ArtifactManifest, source: string) {
+  return source.endsWith('.rfa.js') || (
+    manifest.id === 'p_cockpit_v1' &&
+    ['runtime/protopipe-abi.js', 'runtime/cockpit/assets/protopipe-abi.js',
+      'runtime/cockpit/assets/cockpit.browser.js', 'runtime/cockpit/assets/cockpit.js'].includes(source)
+  );
+}
+function cdnResources(manifest: ArtifactManifest, files: ReadonlyMap<string, Buffer>): CdnResource[] {
+  return manifest.files.filter(file => ['css', 'javascript', 'image'].includes(file.kind)).map(file => ({
+    source: file.path, kind: file.kind as CdnResource['kind'], url: encodePath(cdnPath(manifest, file.path)), sha256: file.sha256, size: files.get(file.path)!.length,
+  }));
+}
 function readPackage(archive: string): Package {
   if (!fs.lstatSync(archive).isFile()) throw new Error(`Not a regular package archive: ${archive}`);
   if (fs.statSync(archive).size > 64 * 1024 * 1024) throw new Error('Artifact archive exceeds 64 MiB');
   const bytes = fs.readFileSync(archive);
   const {manifest, files} = readArtifact(bytes);
-  const resources = manifest.files.filter(file => ['css', 'javascript', 'image'].includes(file.kind)).map(file => ({
-    source: file.path, kind: file.kind as CdnResource['kind'], url: encodePath(cdnPath(manifest, file.path)), sha256: file.sha256, size: files.get(file.path)!.length,
-  }));
+  const resources = cdnResources(manifest, files).filter(item => !archiveOnly(manifest, item.source));
   return {manifest, bytes, files, entry: {version: manifest.version, kind: manifest.kind, level: manifest.level, main: manifest.main, url: archiveURL(manifest.id, manifest.version), digest: digest(bytes), size: bytes.length, resources}};
 }
 function repositoryPath(output: string, relative: string): string {
@@ -65,9 +75,18 @@ function previousPackages(output: string): Package[] {
   return result;
 }
 function verifyPreviousResources(output: string, pkg: Package, resources: CdnResource[] | undefined) {
-  const expected = pkg.entry.resources!;
-  if (resources !== undefined) {
-    if (!Array.isArray(resources) || resources.length !== expected.length || new Set(resources.map(resource => resource?.source)).size !== expected.length || resources.some(resource => !expected.some(item => item.source === resource?.source && item.kind === resource.kind && item.url === resource.url && item.sha256 === resource.sha256 && item.size === resource.size))) throw new Error(`CDN index integrity error: ${key(pkg.manifest)}`);
+  const current = pkg.entry.resources!;
+  const legacy = cdnResources(pkg.manifest, pkg.files);
+  const matches = (expected: CdnResource[]) =>
+    Array.isArray(resources) && resources.length === expected.length &&
+    new Set(resources.map(resource => resource?.source)).size === expected.length &&
+    resources.every(resource => expected.some(item => item.source === resource?.source &&
+      item.kind === resource.kind && item.url === resource.url &&
+      item.sha256 === resource.sha256 && item.size === resource.size));
+  // Verify the old publication before rebuilding it without runtime and RFA scripts.
+  const expected = resources !== undefined && matches(legacy) ? legacy : current;
+  if (resources !== undefined && !matches(expected)) {
+    throw new Error(`CDN index integrity error: ${key(pkg.manifest)}`);
   }
   for (const resource of expected) {
     const relative = cdnPath(pkg.manifest, resource.source);

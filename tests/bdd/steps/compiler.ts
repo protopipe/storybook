@@ -17,7 +17,7 @@ Given('a list template with two named cards', function (this: AcceptanceWorld) {
 });
 When('the host replaces the second card', async function (this: AcceptanceWorld) {
   const { compileRfaTree } = await import('@protopipe/frontend-tooling');
-  const { createHost } = await import('@protopipe/frontend-tooling/host');
+  const { createHost } = await import('@protopipe/frontend-runtime');
   const tree = compileRfaTree({
     id: 'page',
     sourceRoot: this.directory,

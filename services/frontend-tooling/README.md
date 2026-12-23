@@ -10,7 +10,7 @@ the build. The emitted JavaScript runs in the host without a template engine.
 - `compileRfaTree({...options, id})` resolves reachable quoted includes under
   `sourceRoot/<child-id>/index.hbs` and returns a map of IDs to expressions,
   children first. Missing, cyclic and unsafe paths fail the build.
-- `createHost(registry, replacements)` from the `/host` export renders trusted
+- `createHost(registry, replacements)` from `@protopipe/frontend-runtime` renders trusted
   functions using Composer's string-output semantics. Each include gets the
   selected data under the original binding (default `data`) and a scoped
   namespace. `context.rfaIndex` carries the inherited display index. Only a local
