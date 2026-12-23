@@ -120,3 +120,34 @@ cleanup failures and direct visitor activation/leaving in the browser.
 Each scenario runs a real service with isolated published inputs/persistence;
 no production data is touched. Detailed responsive/visual checks remain in
 Playwright. See [BDD setup and tags](../../tests/bdd/README.md).
+
+
+## 10.8 Compatibility verification and staged experiment rollout
+
+Status: agreed target workflow; the generic component-packaging checks and
+Composer rollout integration are not yet implemented by this documentation.
+
+| Stage | Verification and responsibility | Failure handling |
+| --- | --- | --- |
+| Default composition | The Page build resolves/installs dependencies through its build tooling and automatically verifies the selected default composition, including renderability, required resources and declared contracts/invariants. | Missing or incompatible dependencies are ordinary build errors; the Page build fails. |
+| Experiment preflight | Developers initially verify the proposed substitutions manually in Storybook Lab, using relevant scenarios, mock inputs and available behavioral/visual checks. | Investigate incompatibilities before activating the experiment in Composer. |
+| Initial runtime rollout | Activate the experiment through Composer with developers as the first explicitly assigned test group, potentially starting with only the author. Run subsequent integration and behavioral tests in the real runtime context. | Composer is responsible for exposing failures introduced by runtime substitution. |
+| Wider rollout | Extend exposure after the Lab and developer-group checks succeed. | Successful earlier checks reduce risk; they do not establish compatibility with every production situation. |
+
+Lab review and Composer rollout must use the same concrete artifact versions
+and replacement semantics. Record the reviewed Lab revision, artifact versions,
+experiment configuration and test results so that a successful review remains
+traceable to the activated composition. A changed selection requires renewed
+verification of the affected composition.
+
+Lab checks simulate dependencies and do not replace real provider/transport
+integration tests. Automatic default-build verification does not establish the
+compatibility of every possible experiment. Storybook owns Lab configuration
+and simulation; Composer owns runtime experiment assignment, substitution and
+failure exposure. No new rollout engine belongs in Storybook.
+
+This applies [ADR 0008](../adr/0008-separate-static-story-execution-from-production-composition.md)
+and [Noesis M-020](https://github.com/protopipe/noesis/blob/main/doc/07_mechanics/approved/M-020_no-experiment_without_stable-invariants.md):
+component invariants remain active across composition and explicit substitution.
+The developer test group is a technical rollout stage; it does not replace
+[explicit business ownership](https://github.com/protopipe/noesis/blob/main/doc/07_mechanics/approved/M-019_no-experiment_without_explicit-business-ownership.md).

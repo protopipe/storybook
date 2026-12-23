@@ -65,3 +65,18 @@ The `frontend` Compose profile runs type checking, Node tests, Cucumber.js and
 Playwright. `test-bdd` in the `test`/`ci` profiles runs the Cucumber acceptance
 suite without a Rust toolchain. The load profile checks the actual Storybook
 catalog through k6, with no WireMock or Rust demo dependency.
+
+## Complete component packages and static repository (delivery in progress)
+
+The authorized first slice packages the existing whole Cockpit Page; internal
+partials are not independently deployable yet. Executable RFA output, source
+TS/templates, stylesheet, images, contracts, scenario inputs and previews are
+inventoried with checksums. The complete package version covers all these inputs,
+separately from the existing RFA source digest. Inline CSS remains in the RFA;
+the packaged CSS copy is inspection input, not an additional required stylesheet.
+
+The subsequent offline repository generator exposes multiple package IDs and
+versions through a static YAML index and relative archive links suitable for
+GitHub Pages project paths. It does not implement Helm's chart format or perform
+live publication. See [delivery design](../grill/artifact-delivery-design.md)
+for ownership, validation, staging and verification criteria.
