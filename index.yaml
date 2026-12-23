@@ -1,0 +1,52 @@
+apiVersion: protopipe.dev/v1
+kind: ArtifactRepository
+entries:
+  p_cockpit_v1:
+    - version: 7dfafc75a54e5ca1ef95fcd7a2ef1dd0854243b50328c30cb6b35ddafff237c5
+      kind: rfa
+      level: page
+      main: runtime/cockpit/cockpit.rfa.json
+      url: packages/p_cockpit_v1/7dfafc75a54e5ca1ef95fcd7a2ef1dd0854243b50328c30cb6b35ddafff237c5.tgz
+      digest: a39d9405d149be52fff0f20fdc0c968894d3093db1d7a0556a2c4d0cb9971ed5
+      size: 143297
+      resources:
+        - source: css/pages/cockpit/style.css
+          kind: css
+          url: cdn/page/p_cockpit_v1/7dfafc75a54e5ca1ef95fcd7a2ef1dd0854243b50328c30cb6b35ddafff237c5/css/pages/cockpit/style.css
+          sha256: f16c5f3cbdd5c0426116c88e3909c693674b5024c228cd9e18c92c15e342ecfc
+          size: 13572
+        - source: runtime/cockpit/assets/cockpit.browser.js
+          kind: javascript
+          url: cdn/page/p_cockpit_v1/7dfafc75a54e5ca1ef95fcd7a2ef1dd0854243b50328c30cb6b35ddafff237c5/runtime/cockpit/assets/cockpit.browser.js
+          sha256: 3016fe0fb503c25b5da7c609909007003dcb3ff96a904495bcb3660b49d7a6c2
+          size: 136442
+        - source: runtime/cockpit/assets/cockpit.rfa.js
+          kind: javascript
+          url: cdn/page/p_cockpit_v1/7dfafc75a54e5ca1ef95fcd7a2ef1dd0854243b50328c30cb6b35ddafff237c5/runtime/cockpit/assets/cockpit.rfa.js
+          sha256: a8b4390f8ace61585941a53730390e3ee1281046be9b1572e6321aaff4dedb0d
+          size: 136315
+        - source: runtime/cockpit/assets/protopipe-abi.js
+          kind: javascript
+          url: cdn/page/p_cockpit_v1/7dfafc75a54e5ca1ef95fcd7a2ef1dd0854243b50328c30cb6b35ddafff237c5/runtime/cockpit/assets/protopipe-abi.js
+          sha256: dd54643f61d744f0c4491b461ffac015f0cf4a5264787eae3324b77f2ced510f
+          size: 663
+        - source: runtime/cockpit/assets/protopipe-logo-color-full.svg
+          kind: image
+          url: cdn/page/p_cockpit_v1/7dfafc75a54e5ca1ef95fcd7a2ef1dd0854243b50328c30cb6b35ddafff237c5/runtime/cockpit/assets/protopipe-logo-color-full.svg
+          sha256: f7448c53428b1a35b323abb752d9aece25b36da54657154914e290490db43da6
+          size: 321
+        - source: runtime/cockpit/assets/protopipe-logo-color-small.svg
+          kind: image
+          url: cdn/page/p_cockpit_v1/7dfafc75a54e5ca1ef95fcd7a2ef1dd0854243b50328c30cb6b35ddafff237c5/runtime/cockpit/assets/protopipe-logo-color-small.svg
+          sha256: e2ee749614fb07426276009ec7b479ac71a780d05bec3b63c5e6648263baa738
+          size: 1159
+        - source: sources/pages/cockpit/assets/protopipe-logo-color-full.svg
+          kind: image
+          url: cdn/page/p_cockpit_v1/7dfafc75a54e5ca1ef95fcd7a2ef1dd0854243b50328c30cb6b35ddafff237c5/sources/pages/cockpit/assets/protopipe-logo-color-full.svg
+          sha256: f7448c53428b1a35b323abb752d9aece25b36da54657154914e290490db43da6
+          size: 321
+        - source: sources/pages/cockpit/assets/protopipe-logo-color-small.svg
+          kind: image
+          url: cdn/page/p_cockpit_v1/7dfafc75a54e5ca1ef95fcd7a2ef1dd0854243b50328c30cb6b35ddafff237c5/sources/pages/cockpit/assets/protopipe-logo-color-small.svg
+          sha256: e2ee749614fb07426276009ec7b479ac71a780d05bec3b63c5e6648263baa738
+          size: 1159
