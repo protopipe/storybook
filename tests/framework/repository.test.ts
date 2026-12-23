@@ -63,3 +63,20 @@ test('existing index may not redirect retained package paths or follow symlinks'
     assert.throws(() => generateRepository(input), /Symlink/);
   } finally {fs.rmSync(input.root, {recursive: true, force: true});}
 });
+
+test('generated repository is readable by the host deployment user even with a private build umask', () => {
+  const previous = process.umask(0o077);
+  const input = setup();
+  try {
+    function check(directory: string) {
+      assert.equal(fs.statSync(directory).mode & 0o005, 0o005, `Untraversable output: ${directory}`);
+      for (const name of fs.readdirSync(directory)) {
+        const file = path.join(directory, name); const stat = fs.statSync(file);
+        if (stat.isDirectory()) check(file);
+        else assert.equal(stat.mode & 0o004, 0o004, `Unreadable output: ${file}`);
+      }
+    }
+    generateRepository(input);
+    check(input.output);
+  } finally {process.umask(previous);fs.rmSync(input.root, {recursive: true, force: true});}
+});
