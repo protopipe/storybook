@@ -72,11 +72,13 @@ export function packageArtifact(options: {directory: string; output: string; id:
 }
 
 // Inspect only: do not extract or execute any archive member.
-export function inspectArtifact(archive: string): ArtifactManifest {
-  if (fs.statSync(archive).size > 64 * 1024 * 1024) throw new Error('Artifact archive exceeds 64 MiB');
+export function inspectArtifact(archive: string | Buffer): ArtifactManifest {
+  if ((typeof archive === 'string' ? fs.statSync(archive).size : archive.length) > 64 * 1024 * 1024) throw new Error('Artifact archive exceeds 64 MiB');
   const content = new Map<string, Buffer>();
   let total = 0;
-  const unpacked = gunzipSync(fs.readFileSync(archive), {maxOutputLength: 128 * 1024 * 1024});
+  const compressed = typeof archive === 'string' ? fs.readFileSync(archive) : archive;
+  if (compressed.length > 64 * 1024 * 1024) throw new Error('Artifact archive exceeds 64 MiB');
+  const unpacked = gunzipSync(compressed, {maxOutputLength: 128 * 1024 * 1024});
   const parser = new tar.Parser({strict: true, onReadEntry(entry) {
     safePath(entry.path);
       if (entry.type !== 'File' || content.has(entry.path) || entry.size > 32 * 1024 * 1024 || total + entry.size > 128 * 1024 * 1024 || content.size >= 10000) throw new Error(`Invalid artifact member: ${entry.path}`);

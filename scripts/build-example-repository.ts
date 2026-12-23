@@ -1,0 +1,13 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { stringify } from 'yaml';
+import { packageCockpit } from '../services/examplefrontendapplication/src/build/package.ts';
+import { generateRepository } from '../services/artifact-repository/src/generate.ts';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const artifact = packageCockpit();
+const config = path.join(root, 'services/artifact-repository/.build/cockpit-repository.yaml');
+fs.mkdirSync(path.dirname(config), {recursive: true});
+fs.writeFileSync(config, stringify({apiVersion: 'protopipe.dev/v1', packages: [{archive: path.relative(path.dirname(config), artifact.archive)}]}));
+const result = generateRepository({config, output: path.join(root, 'services/artifact-repository/.build/public')});
+console.log(`Built ${Object.values(result.index.entries).flat().length} artifact versions in ${result.output}`);

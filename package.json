@@ -5,7 +5,8 @@
   "workspaces": [
     "services/frontend-tooling",
     "services/examplefrontendapplication",
-    "services/storybook"
+    "services/storybook",
+    "services/artifact-repository"
   ],
   "scripts": {
     "build": "npm run build --workspace=@protopipe/examplefrontendapplication && npm run build --workspace=@protopipe/storybook",
@@ -14,7 +15,9 @@
     "test:browser": "playwright test",
     "test:all": "npm run typecheck && npm test && npm run test:bdd && npm run test:browser",
     "typecheck": "tsc --noEmit",
-    "test:bdd": "npm run build && tsx tests/bdd/run.ts"
+    "test:bdd": "npm run build && tsx tests/bdd/run.ts",
+    "build:artifact": "npm run build:artifact --workspace=@protopipe/examplefrontendapplication",
+    "build:repository": "tsx scripts/build-example-repository.ts"
   },
   "devDependencies": {
     "@cucumber/cucumber": "13.3.0",

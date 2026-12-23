@@ -5,6 +5,6 @@
     "esModuleInterop": true, "skipLibCheck": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"], "types": ["node"]
   },
-  "include": ["services/*/src/**/*.ts", "services/examplefrontendapplication/render.ts", "services/examplefrontendapplication/test/**/*.ts", "tests/**/*.ts", "playwright.config.ts"],
+  "include": ["services/*/src/**/*.ts", "services/examplefrontendapplication/render.ts", "services/examplefrontendapplication/test/**/*.ts", "tests/**/*.ts", "playwright.config.ts", "scripts/**/*.ts"],
   "exclude": ["node_modules", "**/dist", "**/.build"]
 }
