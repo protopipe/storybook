@@ -87,3 +87,39 @@ nonempty directory is never replaced.
 Root Cucumber and Node tests cover multi-package/version output, project-path
 HTTP downloads and hashes, retention, idempotency, conflict/tampering failures,
 unsafe retained paths and serialized generation.
+
+## Direct static resources (CDN)
+
+Generation also writes a separate root folder:
+
+```text
+packages/<id>/<version>.tgz
+cdn/<atomic-level>/<id>/<version>/<original-package-path>
+```
+
+Each index entry has a `resources` list with `source`, `kind`, relative encoded
+`url`, `sha256` and `size`. Only declared CSS, compiled JavaScript and images are
+projected. TS, contracts, fixtures and source templates remain in the archive.
+Original directory layout and file bytes are preserved; relative references
+between published files continue to resolve under a GitHub Pages project prefix.
+The generator does not parse/rewrite CSS or JS references or establish arbitrary
+dependency closure; that remains the component build's responsibility.
+The resource list describes availability, not script/style loading order. In
+particular, the Cockpit stylesheet is already embedded in the Page RFA.
+
+Old archive-only indexes are upgraded from their verified packages. Already
+published resource metadata and bytes must match the archives; corruption fails
+without changing output. Retained versions retain both archive and CDN URLs.
+
+## Automated GitHub Pages publication
+
+The `Publish artifact repository` workflow on `main` runs the shared
+`artifacts` Compose profile, retains the output on `gh-pages`, then deploys using
+GitHub Pages Actions. It serializes runs and restores prior versions from that
+storage branch before regeneration. Repository Pages must use **GitHub Actions**
+as its build source. `gh-pages` stores generated artifacts; it is not the source
+branch and must be retained for future incremental builds. Local equivalent:
+
+```sh
+docker compose --profile artifacts run --rm build-artifacts
+```

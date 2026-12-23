@@ -82,3 +82,16 @@ live publication. See [delivery design](../grill/artifact-delivery-design.md)
 for ownership, validation, staging and verification criteria.
 
 The implementation and operational limits are recorded in [ADR 0013](../adr/0013-package-components-and-generate-static-artifact-repositories.md) and the [generator README](../../services/artifact-repository/README.md). `npm run build:repository` builds the Cockpit package and generates a local Pages-ready output; it does not publish externally.
+
+### Direct resources and Pages deployment
+
+The repository generator also exposes manifest-declared CSS, JS and images in
+`cdn/<level>/<id>/<version>/<original-path>`, beside `packages/`. Index URLs are
+relative and encoded; original bytes and relative layout are retained. Sources,
+contracts and fixtures remain archive-only. The distribution layer does not
+rewrite or analyze resource references. See [ADR 0014](../adr/0014-expose-static-resources-in-a-separate-cdn-root.md).
+
+The Pages workflow uses the shared `artifacts` Compose profile and retains prior
+published versions on `gh-pages` before deploying through GitHub Actions. Source
+changes merge into `main`; the storage branch is generated and updated without
+force pushes. CDN metadata and published bytes are verified before regeneration.

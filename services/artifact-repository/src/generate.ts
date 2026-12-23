@@ -1,25 +1,33 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { parse, stringify } from 'yaml';
-import { digest, identifier, inspectArtifact, safePath, type ArtifactManifest } from '@protopipe/frontend-tooling/artifacts';
+import { digest, identifier, readArtifact, safePath, type ArtifactManifest } from '@protopipe/frontend-tooling/artifacts';
 
+export interface CdnResource {
+  source: string; kind: 'css' | 'javascript' | 'image'; url: string; sha256: string; size: number;
+}
 export interface RepositoryEntry {
   version: string; kind: 'rfa'; level: ArtifactManifest['level']; main: string;
-  url: string; digest: string; size: number;
+  url: string; digest: string; size: number; resources?: CdnResource[];
 }
 export interface RepositoryIndex {
   apiVersion: 'protopipe.dev/v1'; kind: 'ArtifactRepository';
   entries: Record<string, RepositoryEntry[]>;
 }
-interface Package {manifest: ArtifactManifest; bytes: Buffer; entry: RepositoryEntry}
+interface Package {manifest: ArtifactManifest; bytes: Buffer; files: ReadonlyMap<string, Buffer>; entry: RepositoryEntry}
 const archiveURL = (id: string, version: string) => `packages/${identifier(id)}/${identifier(version)}.tgz`;
+const cdnPath = (manifest: ArtifactManifest, source: string) => `cdn/${manifest.level}/${manifest.id}/${manifest.version}/${safePath(source)}`;
+const encodePath = (relative: string) => relative.split('/').map(encodeURIComponent).join('/');
 const key = (manifest: ArtifactManifest) => `${manifest.id}/${manifest.version}`;
 function readPackage(archive: string): Package {
   if (!fs.lstatSync(archive).isFile()) throw new Error(`Not a regular package archive: ${archive}`);
   if (fs.statSync(archive).size > 64 * 1024 * 1024) throw new Error('Artifact archive exceeds 64 MiB');
   const bytes = fs.readFileSync(archive);
-  const manifest = inspectArtifact(bytes);
-  return {manifest, bytes, entry: {version: manifest.version, kind: manifest.kind, level: manifest.level, main: manifest.main, url: archiveURL(manifest.id, manifest.version), digest: digest(bytes), size: bytes.length}};
+  const {manifest, files} = readArtifact(bytes);
+  const resources = manifest.files.filter(file => ['css', 'javascript', 'image'].includes(file.kind)).map(file => ({
+    source: file.path, kind: file.kind as CdnResource['kind'], url: encodePath(cdnPath(manifest, file.path)), sha256: file.sha256, size: files.get(file.path)!.length,
+  }));
+  return {manifest, bytes, files, entry: {version: manifest.version, kind: manifest.kind, level: manifest.level, main: manifest.main, url: archiveURL(manifest.id, manifest.version), digest: digest(bytes), size: bytes.length, resources}};
 }
 function repositoryPath(output: string, relative: string): string {
   let current = output;
@@ -50,10 +58,28 @@ function previousPackages(output: string): Package[] {
       if (entry.url !== expectedURL) throw new Error(`Invalid repository URL: ${entry.url}`);
       const pkg = readPackage(repositoryPath(output, entry.url));
       if (pkg.manifest.id !== id || pkg.manifest.version !== entry.version || pkg.entry.digest !== entry.digest || pkg.entry.size !== entry.size || seen.has(key(pkg.manifest))) throw new Error(`Existing repository integrity error: ${id}/${entry.version}`);
+      verifyPreviousResources(output, pkg, entry.resources);
       seen.add(key(pkg.manifest)); result.push(pkg);
     }
   }
   return result;
+}
+function verifyPreviousResources(output: string, pkg: Package, resources: CdnResource[] | undefined) {
+  const expected = pkg.entry.resources!;
+  if (resources !== undefined) {
+    if (!Array.isArray(resources) || resources.length !== expected.length || new Set(resources.map(resource => resource?.source)).size !== expected.length || resources.some(resource => !expected.some(item => item.source === resource?.source && item.kind === resource.kind && item.url === resource.url && item.sha256 === resource.sha256 && item.size === resource.size))) throw new Error(`CDN index integrity error: ${key(pkg.manifest)}`);
+  }
+  for (const resource of expected) {
+    const relative = cdnPath(pkg.manifest, resource.source);
+    let file: string;
+    try {file = repositoryPath(output, relative);}
+    catch (error) {
+      // Archive-only indexes may lack resources, but unsafe existing parents still fail.
+      if (resources === undefined && (error as NodeJS.ErrnoException).code === 'ENOENT') continue;
+      throw error;
+    }
+    if (!fs.lstatSync(file).isFile() || digest(fs.readFileSync(file)) !== resource.sha256) throw new Error(`CDN checksum mismatch: ${relative}`);
+  }
 }
 function configuredPackages(config: string): Package[] {
   const input = parse(fs.readFileSync(config, 'utf8')) as {apiVersion?: unknown; packages?: unknown};
@@ -76,15 +102,22 @@ function escape(value: string) { return value.replace(/[&<>"']/g, char => ({'&':
 function writeRepository(stage: string, packages: Package[]): RepositoryIndex {
   const index: RepositoryIndex = {apiVersion: 'protopipe.dev/v1', kind: 'ArtifactRepository', entries: Object.create(null)};
   const rows: string[] = [];
+  const resourceRows: string[] = [];
   for (const pkg of packages) {
     (index.entries[pkg.manifest.id] ??= []).push(pkg.entry);
     const file = path.join(stage, pkg.entry.url);
     fs.mkdirSync(path.dirname(file), {recursive: true}); fs.writeFileSync(file, pkg.bytes);
+    for (const resource of pkg.entry.resources!) {
+      const target = path.join(stage, cdnPath(pkg.manifest, resource.source));
+      fs.mkdirSync(path.dirname(target), {recursive: true});
+      fs.writeFileSync(target, pkg.files.get(resource.source)!);
+      resourceRows.push(`<tr><td>${escape(pkg.manifest.id)}</td><td>${escape(pkg.manifest.version)}</td><td>${resource.kind}</td><td><a href="${escape(resource.url)}">${escape(resource.source)}</a></td><td><code>${resource.sha256}</code></td></tr>`);
+    }
     rows.push(`<tr><td>${escape(pkg.manifest.id)}</td><td>${escape(pkg.manifest.version)}</td><td>${pkg.manifest.level}</td><td><a href="${pkg.entry.url}">Download .tgz</a></td><td><code>${pkg.entry.digest}</code></td></tr>`);
   }
   fs.writeFileSync(path.join(stage, 'index.yaml'), stringify(index));
   fs.writeFileSync(path.join(stage, '.nojekyll'), '');
-  fs.writeFileSync(path.join(stage, 'index.html'), `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Protopipe artifact repository</title><style>body{font:16px system-ui;margin:2rem;color:#172b27}table{border-collapse:collapse}td,th{text-align:left;padding:.6rem;border-bottom:1px solid #ddd}code{overflow-wrap:anywhere}main{overflow-x:auto}</style></head><body><h1>Protopipe artifact repository</h1><p>Versioned frontend component packages. <a href="index.yaml">Repository index (YAML)</a></p><main><table><thead><tr><th>Component</th><th>Version</th><th>Atomic level</th><th>Artifact</th><th>SHA-256</th></tr></thead><tbody>${rows.join('')}</tbody></table></main></body></html>\n`);
+  fs.writeFileSync(path.join(stage, 'index.html'), `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Protopipe artifact repository</title><style>body{font:16px system-ui;margin:2rem;color:#172b27}table{border-collapse:collapse}td,th{text-align:left;padding:.6rem;border-bottom:1px solid #ddd}code{overflow-wrap:anywhere}main{overflow-x:auto}</style></head><body><h1>Protopipe artifact repository</h1><p>Versioned frontend component packages. <a href="index.yaml">Repository index (YAML)</a></p><main><h2>Component packages</h2><table><thead><tr><th>Component</th><th>Version</th><th>Atomic level</th><th>Artifact</th><th>SHA-256</th></tr></thead><tbody>${rows.join('')}</tbody></table><h2>Static resources (CDN)</h2><p>Direct resource URLs; this list does not prescribe a loading order.</p><table><thead><tr><th>Component</th><th>Version</th><th>Type</th><th>Resource</th><th>SHA-256</th></tr></thead><tbody>${resourceRows.join('')}</tbody></table></main></body></html>\n`);
   return index;
 }
 export function generateRepository({config, output}: {config: string; output: string}) {

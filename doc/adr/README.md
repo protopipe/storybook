@@ -30,3 +30,5 @@ ADR 0005 WireMock demo wiring. ADR 0006's Cucumber direction remains, implemente
 with Cucumber.js/TypeScript. Earlier ADRs remain historical records.
 
 - [0013: Component packages and static artifact repositories](0013-package-components-and-generate-static-artifact-repositories.md) — complete Cockpit bundle and offline YAML-indexed repository generation.
+
+- [0014: Separate CDN root for static resources](0014-expose-static-resources-in-a-separate-cdn-root.md) — versioned direct URLs alongside component archives and retained Pages publication.
