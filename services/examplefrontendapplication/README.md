@@ -1,10 +1,9 @@
-# Protopipe Cockpit — first whole-page RFA
+# Protopipe Cockpit — Page and child RFAs
 
 Cockpit is currently a pure page RFA: `render(context, partials) -> html`, with
 its complete rendering data bound to `context.data`. It has no IFA event logic,
-backend calls, experiment assignment or browser DOM effects. The strategy-card
-Handlebars partial is internal to this page; it is not yet independently
-addressable through Composer namespaces.
+backend calls, experiment assignment or browser DOM effects. The strategy card and trend chart
+are separately registered child RFAs in the same distribution package.
 
 ## Build and verify
 
@@ -37,7 +36,8 @@ it is no longer copied over the data-driven output.
 ## Rendering inputs
 
 - `src/pages/cockpit/index.hbs`: whole-page rendering template.
-- `src/organisms/strategy-card/v1/index.hbs`: internal presentation partial.
+- `src/organisms/strategy-card/v1/index.hbs`: replaceable child RFA.
+- `src/organisms/trend/v1/index.hbs`: replaceable nested RFA.
 - `src/pages/cockpit/data/default.json`: complete default rendering DTO.
 - Other JSON files in that directory: overrides; objects merge, arrays replace.
 - `contracts/cockpit-page.schema.json`: explicit JSON Schema Draft 7 contract.
@@ -58,12 +58,14 @@ backend domain model.
 ## Exported artifacts
 
 ```text
-dist/index.html                         Entry into the stories
+dist/index.html                          Entry into the stories
+dist/protopipe-abi.js                    Shared browser host
 dist/cockpit/<state>.html                Static mock-backed preview
-             assets/cockpit.rfa.js       Self-contained render-function expression
-             assets/cockpit.browser.js   Existing browser ABI registration adapter
-             assets/protopipe-abi.js     Browser template registry
-             cockpit.rfa.json            Composer RFA registration body
+             assets/cockpit.rfa.js       Browser Page registration
+             assets/organisms/...        Browser child registrations
+             registrations.json          Ordered record and script paths
+             cockpit.rfa.json            Composer Page RFA registration
+             organisms/...               Composer child RFA registrations
              story.json                  Preview state manifest
              mocks/<state>.json          Resolved rendering input
              mocks/<state>.page.json     Composer Page registration example
@@ -72,15 +74,15 @@ dist/cockpit/<state>.html                Static mock-backed preview
              contracts/cockpit-visual.contract.json
 ```
 
-The RFA embeds the Handlebars runtime and precompiled templates. It does not
-require `window`, Node modules or a host-provided template engine. The browser
-adapter registers the same render function through
-`window.protopipeAbi.registerTemplate('cockpit', ...)`; call
-`renderTemplate('cockpit', data)` after loading the ABI and adapter. Static pages
-do not need those scripts: they already contain rendered HTML.
+The build parses Handlebars templates and emits engine-free JavaScript.
+For browser rendering load `dist/protopipe-abi.js` once, then the scripts
+relative to `cockpit/registrations.json` in list order. Call
+`window.protopipeAbi.renderTemplate('p_cockpit_v1', data)`. Static previews
+already contain the HTML and need no scripts.
 
-For a dedicated Composer test environment, `cockpit.rfa.json` is the body for
-`POST /config/rfas`; a `<state>.page.json` is the body for `POST /config/pages`.
+In a dedicated Composer environment post each JSON body identified by
+`registrations[].record` to `POST /config/rfas` in order, then register the
+selected `<state>.page.json` through `POST /config/pages`.
 The Page example binds its `data` entry as a static value, which becomes
 `context.data`. Examples have no `interaction` configuration.
 Asset URLs are relative to the page; integration hosting must also serve the
@@ -94,7 +96,7 @@ event contract. Provider API mapping and verification are a later step.
 ## Verification boundary
 
 `npm test` checks deterministic distinct states, invalid inputs, escaping,
-self-contained server execution, browser ABI parity and export links/configs.
+server execution with the include ABI, browser ABI parity and export links/configs.
 The architecture implementation check also exercised the artifact through the
 Composer reference JavaScript runtime at revision `a295d26` and checked static
 navigation in Chromium. This is not a full Rust/Deno service integration test.
@@ -171,7 +173,7 @@ the reference application separate from Storybook. Its compiler now comes from
 here. The root npm workspace installs the local package.
 
 The build emits `dist/catalog.manifest.json` with one deployable Page RFA, three
-state inputs/previews, contract paths and two internal-template references.
+state inputs/previews, contract paths and two child template references.
 `<state>.rfa.html` is the clean RFA output used in Storybook's iframe; the earlier
 `<state>.html` retains standalone preview navigation.
 

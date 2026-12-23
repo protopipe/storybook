@@ -163,3 +163,11 @@ verifies packaging and distribution; it does not complete generic child renderin
 Page optimization, provider verification or experiment rollout.
 See [delivery evidence](../grill/static-artifact-repository.md#verification-evidence)
 for actual commands/results and browser/environment limitations.
+
+## 10.10 Compiler conformance
+
+Require identical HTML to the Handlebars reference for all three Cockpit states,
+no framework dependency in executable output, and matching indexed replacements
+in the preview host and the Composer JavaScript reference. Check unsupported
+syntax at build time. Measure the total source bytes against the embedded MVP.
+No serving endpoint changes, so throughput is outside this compiler check.

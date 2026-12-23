@@ -11,7 +11,7 @@ extensions. This document is not a completed machine-readable ABI specification.
 | IFA interaction model | Composer ADR-0011/0012/0013 | Model scenarios and preserve event-only interaction |
 | Page actions and experiment configuration | Composer `src/page/interaction.rs`, `src/experiment/config.rs`, namespace/include runtime | Honor action/channel and replacement semantics |
 | Transport envelope | Message Bridge `services/messagebridge/src/main.rs`; ADR-0014/0015 | Simulate/transport compatible events and preserve IDs |
-| Existing Cockpit browser ABI | `services/examplefrontendapplication/src/abi/protopipe-abi.ts` plus wrappers in `render.ts` | Recognize prototype limitations; do not assume event support |
+| Existing Cockpit browser ABI | `services/frontend-tooling/src/host.ts` | Recognize prototype limitations; do not assume event support |
 | Component states, scenarios and consumer expectations | Component-owned versioned sources; only prototype JSON states exist today | Compose, run, package and trace them |
 | Lab and story model | Storybook bounded context; initial static-state revision model in `services/storybook/src/store.ts` | Version immutable configurations and declare scenario semantics |
 | Provider contract | Backend provider owns implementation and verification | Export candidates and retain verification traceability |
@@ -44,24 +44,20 @@ The optional index distinguishes repeated instances. The current output helper
 returns strings directly and JSON-stringifies other values; a complete metadata
 and asset-manifest ABI is not established by the conceptual `(+metadata)` label.
 
-A compiled template adapter must map explicit input/context to the engine's
-arguments, package required helpers/runtime dependencies and preserve these
-include points. Inlining every child into a root artifact removes independent
-Composer replacement points. HTML equality alone cannot verify this behavior.
+Under ADR 0015, build adapters translate supported template syntax to plain
+JavaScript and preserve include points. Inlining children would remove Composer
+replacement points even if the rendered HTML stayed identical.
 
-The existing Cockpit browser interface is:
+The Cockpit browser adapter exposes the following rendering operations.
 
 ```javascript
-window.protopipeAbi.registerPartial(name, renderFunction, { overwrite: true });
-window.protopipeAbi.registerTemplate(name, renderFunction);
-const html = window.protopipeAbi.renderTemplate(name, data);
+window.protopipeAbi.registerRfa(id, renderFunction);
+const html = window.protopipeAbi.renderTemplate(id, data, replacements);
 ```
 
-These are existing prototype methods, not the Composer ABI. They register
-Handlebars functions and return rendered output; they do not supply event
-publication, subscriptions, IFA lifecycle or Composer namespace resolution.
-Browser `window` access belongs in the host adapter, not a server-executable
-pure template. Isomorphic source can share logic while host adapters differ.
+The browser host resolves indexed namespaces and substitutions for string
+output. It does not supply event publication, subscriptions or IFA lifecycle.
+Browser access belongs in the host adapter. Pure renderers also run on the server.
 
 ## 8.3 Interactive ABI requirements — method names not selected
 
@@ -110,7 +106,7 @@ maps IFA/event names to exchange/routing key. This is not yet a complete schema,
 compatibility policy or implementation of every logical `publish`/`consume`
 capability described by the Page model.
 
-## 8.5 Current implementation and evidence
+## 8.5 Historical implementation evidence
 
 Inspected Composer `a295d26` and Storybook `91c8fd1` (plus local doc alignment).
 
@@ -172,8 +168,8 @@ templates. The real logo is packaged locally. No IFA/event logic is introduced.
 The example emits `dist/catalog.manifest.json` with `schemaVersion: 1`, an
 application identity, and published components. Components carry identity,
 RFA/IFA kind, Atomic Design level, artifact/version, named input/preview paths,
-contract paths and internal-template references. The only current executable
-component is a Page RFA. `services/storybook/src/catalog.ts` resolves and checks
+contract paths and internal-template references. The catalog lists the Page RFA. Its two child RFAs are independently
+replaceable within the same package. `services/storybook/src/catalog.ts` resolves and checks
 these paths within configured build roots. This local protocol is not a final
 external registry standard or a ProtoCatalog identity scheme.
 
@@ -185,3 +181,13 @@ interpreter. File hashes protect retained snapshot identities. Revision updates
 create new records; removed or changed snapshot dependencies return HTTP 410.
 
 See [service API and limitations](../../services/storybook/README.md).
+
+## 8.8 Framework-neutral compiler target
+
+[ADR 0015](../adr/0015-compile-rfas-to-a-framework-neutral-rendering-abi.md)
+supersedes the earlier engine packaging guidance for new RFAs. Tooling parses
+Handlebars at build time and emits ordinary JavaScript for escaped JSON paths,
+conditions, array iteration, indices and static component calls. A Page and its
+children have separate registration records. A child receives the selected data
+under the same binding while preserving the parent context. The host resolves
+indexed namespaces and substitutions. Unsupported syntax fails during the build.

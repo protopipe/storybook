@@ -3,17 +3,19 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
-import { build, compileRfa, instantiate, loadState, root, validateData } from '../src/build/cockpit.ts';
+import { build, compileCockpitTree, instantiate, loadState, root, validateData } from '../src/build/cockpit.ts';
 
-const source = compileRfa();
-const render = instantiate(source);
+const tree = compileCockpitTree();
+const source = tree.get('p_cockpit_v1');
+const host = instantiate(tree);
+const render = (context: {data: ReturnType<typeof loadState>}) => host('p_cockpit_v1', context);
 
 test('whole-page contexts are distinct, deterministic and do not mutate input', () => {
   const results = ['default', 'market-pressure', 'growth-acceleration'].map(id => {
     const data = loadState(id);
     const before = JSON.stringify(data);
-    const html = render({ data }, {});
-    assert.equal(render({ data }, {}), html);
+    const html = render({ data });
+    assert.equal(render({ data }), html);
     assert.equal(JSON.stringify(data), before);
     assert.ok(html.includes(data.hero.title));
     assert.ok(html.includes(data.strategies[0].name));
@@ -39,12 +41,12 @@ test('consumer contract rejects invalid nested data and broken references', () =
 test('RFA escapes provider text and works without browser or Node host globals', () => {
   const data = loadState('default');
   data.hero.title = '<script>alert("provider input")</script>';
-  const html = render({ data }, {});
+  const html = render({ data });
   assert.ok(html.includes('&lt;script&gt;'));
   assert.doesNotMatch(html, /<script\b/);
 });
 
-test('export contains self-contained artifact, fixture contracts and usable static story links', () => {
+test('export contains separate ABI registrations, fixture contracts and usable static story links', () => {
   fs.mkdirSync(path.join(root, 'test/.tmp'), { recursive: true });
   const output = fs.mkdtempSync(path.join(root, 'test/.tmp/cockpit-rfa-'));
   try {
@@ -68,10 +70,15 @@ test('export contains self-contained artifact, fixture contracts and usable stat
       assert.ok(html.includes('aria-current="page"'));
     }
     const sandbox = { window: {} as Window };
-    vm.runInNewContext(fs.readFileSync(path.join(result.pageDir, 'assets/protopipe-abi.js'), 'utf8'), sandbox);
-    vm.runInNewContext(fs.readFileSync(path.join(result.pageDir, 'assets/cockpit.browser.js'), 'utf8'), sandbox);
+    vm.runInNewContext(fs.readFileSync(path.join(output, 'protopipe-abi.js'), 'utf8'), sandbox);
+    const {registrations} = JSON.parse(fs.readFileSync(path.join(result.pageDir, 'registrations.json'), 'utf8'));
+    assert.equal(registrations.length, 3);
+    for (const {script, record, id} of registrations) {
+      assert.equal(JSON.parse(fs.readFileSync(path.join(result.pageDir, record), 'utf8')).source, tree.get(id));
+      vm.runInNewContext(fs.readFileSync(path.join(result.pageDir, script), 'utf8'), sandbox);
+    }
     const data = loadState('default');
-    assert.equal(sandbox.window.protopipeAbi.renderTemplate('cockpit', data), render({ data }, {}));
+    assert.equal(sandbox.window.protopipeAbi.renderTemplate('p_cockpit_v1', data), render({ data }));
     assert.match(fs.readFileSync(path.join(output, 'index.html'), 'utf8'), /cockpit\/market-pressure.html/);
   } finally { fs.rmSync(output, { recursive: true, force: true }); }
 });

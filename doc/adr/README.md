@@ -16,7 +16,7 @@ This scaffold uses ADRs to keep technology adoption explicit and aligned with th
 
 - [0008: Separate static story execution from production composition](0008-separate-static-story-execution-from-production-composition.md) — accepted direction; implementation pending.
 
-- [0009: Pure Cockpit page RFA and rendering data contract](0009-build-cockpit-as-a-pure-page-rfa-with-a-rendering-data-contract.md) — first implemented rendering slice.
+- [0009: Pure Cockpit page RFA and rendering data contract](0009-build-cockpit-as-a-pure-page-rfa-with-a-rendering-data-contract.md) — first implemented rendering slice; runtime embedding is superseded as the target architecture by ADR 0015.
 
 - [0010: Playwright browser and visual contract tests](0010-use-playwright-for-browser-and-visual-contract-tests.md) — browser tests and explicit layout invariants.
 
@@ -32,3 +32,5 @@ with Cucumber.js/TypeScript. Earlier ADRs remain historical records.
 - [0013: Component packages and static artifact repositories](0013-package-components-and-generate-static-artifact-repositories.md) — complete Cockpit bundle and offline YAML-indexed repository generation.
 
 - [0014: Separate CDN root for static resources](0014-expose-static-resources-in-a-separate-cdn-root.md) — versioned direct URLs alongside component archives and retained Pages publication.
+
+- [0015: Compile RFAs to a framework-neutral rendering ABI](0015-compile-rfas-to-a-framework-neutral-rendering-abi.md) — source frameworks remain build-time concerns; component inclusion uses the shared ABI. Supersedes ADR 0009's runtime-embedding decision for the Cockpit compiler.

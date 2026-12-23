@@ -4,7 +4,8 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
-import { compileRfa as compileTemplateRfa } from '@protopipe/frontend-tooling';
+import { compileRfaTree } from '@protopipe/frontend-tooling';
+import { createHost, type Render } from '@protopipe/frontend-tooling/host';
 import { Ajv } from 'ajv';
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -38,13 +39,27 @@ export function loadState(id: string): CockpitData {
   return validateData(id === 'default' ? base : merge(base, readJson(path.join(directory, `${id}.json`))) as unknown as CockpitData);
 }
 
-// Package the template runtime and helpers in the artifact, not in the host.
-// One page RFA is intentional: partials are implementation details in this slice.
-export function compileRfa() {
-  return compileTemplateRfa({ sourceRoot: path.join(root, 'src'), pageTemplate: path.join(root, 'src/pages/cockpit/index.hbs') });
+const pageId = 'p_cockpit_v1';
+export function compileCockpitTree() {
+  return compileRfaTree({id: pageId, sourceRoot: path.join(root, 'src'), pageTemplate: path.join(root, 'src/pages/cockpit/index.hbs')});
 }
-export function instantiate(source: string): (context: {data: CockpitData}, partials: object) => string {
-  return vm.runInNewContext(source, {}, { timeout: 5000 });
+
+export function instantiate(tree: Map<string, string>) {
+  const registry = new Map<string, Render>();
+  for (const [id, source] of tree) registry.set(id, vm.runInNewContext(source, {}, { timeout: 5000 }));
+  return createHost(registry);
+}
+
+function browserAdapter() {
+  const file = fileURLToPath(import.meta.resolve('@protopipe/frontend-tooling/host'));
+  const {outputText} = ts.transpileModule(fs.readFileSync(file, 'utf8'), {
+    compilerOptions: {module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022},
+  });
+  return `(function(exports){
+${outputText}
+window.protopipeAbi ??= exports.createBrowserAbi();
+})({});
+`;
 }
 
 function escapeHtml(value: string) {
@@ -54,19 +69,34 @@ export function build({ output = path.join(root, 'dist'), state }: {output?: str
   if (state && !story.states.some(item => item.id === state)) throw new Error(`Unknown cockpit state: ${state}`);
   // Always export all linked states; --state selects the entry page only.
   const states = story.states.map(item => ({ ...item, data: loadState(item.id) }));
-  const source = compileRfa();
-  const render = instantiate(source);
-  const version = createHash('sha256').update(source).digest('hex');
+  const tree = compileCockpitTree();
+  const render = instantiate(tree);
+  const version = createHash('sha256').update(JSON.stringify([...tree])).digest('hex');
   const pageDir = path.join(output, 'cockpit');
   for (const dir of ['assets', 'contracts', 'mocks']) fs.mkdirSync(path.join(pageDir, dir), { recursive: true });
   fs.cpSync(path.join(root, 'src/pages/cockpit/assets'), path.join(pageDir, 'assets'), { recursive: true });
   const writeJson = (name: string, value: unknown) => fs.writeFileSync(path.join(pageDir, name), `${JSON.stringify(value, null, 2)}\n`);
-  fs.writeFileSync(path.join(pageDir, 'assets/cockpit.rfa.js'), source);
-  fs.writeFileSync(path.join(pageDir, 'assets/protopipe-abi.js'), ts.transpileModule(fs.readFileSync(path.join(root, 'src/abi/protopipe-abi.ts'), 'utf8'), { compilerOptions: { module: ts.ModuleKind.None, target: ts.ScriptTarget.ES2022 } }).outputText);
-  fs.writeFileSync(path.join(pageDir, 'assets/cockpit.browser.js'), `(function(){const render=${source};window.protopipeAbi.registerTemplate('cockpit',function(data){return render({data:data},{});});})();\n`);
+  for (const legacy of ['cockpit.js', 'cockpit.browser.js', 'protopipe-abi.js']) {
+    fs.rmSync(path.join(pageDir, 'assets', legacy), {force:true});
+  }
+  fs.writeFileSync(path.join(output, 'protopipe-abi.js'), browserAdapter());
+  const registrations = [];
+  for (const [id, source] of tree) {
+    const stem = id === pageId ? 'cockpit' : id;
+    const record = stem + '.rfa.json';
+    const script = 'assets/' + stem + '.rfa.js';
+    fs.mkdirSync(path.dirname(path.join(pageDir, record)), {recursive:true});
+    fs.mkdirSync(path.dirname(path.join(pageDir, script)), {recursive:true});
+    const revision = id === pageId ? version : createHash('sha256').update(source).digest('hex');
+    writeJson(record, {id, version: revision, source});
+    const register = `window.protopipeAbi.registerRfa(${JSON.stringify(id)}, ${source});
+`;
+    fs.writeFileSync(path.join(pageDir, script), register);
+    registrations.push({id, record, script});
+  }
+  writeJson('registrations.json', {root: pageId, registrations});
   writeJson('contracts/cockpit-page.schema.json', schema);
   writeJson('contracts/cockpit-visual.contract.json', readJson(path.join(root, 'contracts/cockpit-visual.contract.json')));
-  writeJson('cockpit.rfa.json', { id: 'p_cockpit_v1', version, source });
   writeJson('story.json', { ...story, entry: `${state || 'default'}.html` });
   writeJson('contracts/consumer-contract.json', {
     status: 'consumer-candidate', artifact: 'p_cockpit_v1', version,
@@ -75,7 +105,7 @@ export function build({ output = path.join(root, 'dist'), state }: {output?: str
     examples: states.map(item => ({ state: item.id, input: `../mocks/${item.id}.json`, preview: `../${item.id}.html` })),
   });
   for (const item of states) {
-    const html = render({ data: item.data }, {});
+    const html = render(pageId, { data: item.data });
     if (/<script\b/i.test(html)) throw new Error('Pure page RFA must not emit interaction scripts');
     fs.writeFileSync(path.join(pageDir, `${item.id}.rfa.html`), html.replace(/[ \t]+$/gm, ''));
     const nav = `<nav aria-label="Story states" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;background:#0d2420;color:#b6ccc5">Page RFA preview · ${states.map(target => `<a style="display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding:4px 8px;color:#e9f3f0" href="./${target.id}.html"${target.id === item.id ? ' aria-current="page"' : ''}>${escapeHtml(target.name)}</a>`).join('')} · <a style="display:inline-flex;align-items:center;min-height:44px;padding:4px 8px;color:#e9f3f0" href="./contracts/consumer-contract.json">Consumer contract</a></nav>`;

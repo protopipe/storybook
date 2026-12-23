@@ -54,12 +54,23 @@ test('story links switch resolved states and expose the consumer contract', asyn
 test('same RFA renders through the browser ABI without external template dependencies', async ({ page }) => {
   await page.goto('/artifacts/examplefrontendapplication/cockpit/default.html');
   const data = read('../../dist/cockpit/mocks/default.json');
-  await page.addScriptTag({ url: '/artifacts/examplefrontendapplication/cockpit/assets/protopipe-abi.js' });
-  await page.addScriptTag({ url: '/artifacts/examplefrontendapplication/cockpit/assets/cockpit.browser.js' });
+  await page.addScriptTag({ url: '/artifacts/examplefrontendapplication/protopipe-abi.js' });
+  const {registrations} = read('../../dist/cockpit/registrations.json');
+  for (const {script} of registrations) {
+    await page.addScriptTag({url: '/artifacts/examplefrontendapplication/cockpit/' + script});
+  }
   const result = await page.evaluate(input => {
-    const first = window.protopipeAbi.renderTemplate('cockpit', input);
-    return { deterministic: first === window.protopipeAbi.renderTemplate('cockpit', input), html: first };
+    const first = window.protopipeAbi.renderTemplate('p_cockpit_v1', input);
+    return { deterministic: first === window.protopipeAbi.renderTemplate('p_cockpit_v1', input), html: first };
   }, data);
+  const variant = await page.evaluate(input => {
+    window.protopipeAbi.registerRfa('alternative', context => '<aside>' + context.namespace + '</aside>');
+    return window.protopipeAbi.renderTemplate('p_cockpit_v1', input, [{
+      old: 'organisms/strategy-card/v1', new: 'alternative', namespace: 'p_cockpit_v1.1.organisms/strategy-card/v1',
+    }]);
+  }, data);
+  expect(variant).toContain('<aside>p_cockpit_v1.1.organisms/strategy-card/v1</aside>');
+  expect(variant.match(/<aside>p_cockpit_v1/g)).toHaveLength(1);
   expect(result.deterministic).toBe(true);
   expect(result.html).toContain(data.hero.title);
   expect(result.html).not.toMatch(/<script\b/i);
