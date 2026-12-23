@@ -43,7 +43,8 @@ volume. This environment has not executed the container profiles.
 | Directory | Responsibility |
 | --- | --- |
 | `services/examplefrontendapplication/` | Reference consumer: Cockpit templates, fixtures, component-owned contracts and tests |
-| `services/frontend-tooling/` | Reusable template-to-RFA compiler; no Cockpit-specific paths |
+| `services/frontend-tooling/` | Reusable RFA compiler and deterministic component packaging |
+| `services/artifact-repository/` | Offline YAML-indexed static artifact repository generator |
 | `services/storybook/` | Artifact discovery, catalog/preview UI, persistent Story/Lab authoring and immutable snapshots |
 | `tests/framework/` | Tooling tests independent of Cockpit |
 | `tests/storybook/` | Catalog, authoring, persistence and browser integration tests |
@@ -51,8 +52,7 @@ volume. This environment has not executed the container profiles.
 | `doc/arc42/`, `doc/adr/` | Architecture responsibilities and decisions |
 
 The root npm workspace and lockfile are authoritative. Discovery reads published
-`catalog.manifest.json` files, not component source code. No package publishing,
-external artifact registry or IFA runtime is implemented yet.
+`catalog.manifest.json` files, not component source code. Static package/repository generation is available; external publication, registry installation and an IFA runtime remain future work.
 
 See [Storybook service](services/storybook/README.md),
 [tooling](services/frontend-tooling/README.md),
@@ -70,3 +70,16 @@ Agent entrypoint: [AGENTS.md](AGENTS.md). Feature discovery/delivery follows the
 [Grill workflow](skills/grill-session/SKILL.md) and
 [Astra/Luna/Sol roles](agents/roles.md). See the [skills index](skills/README.md)
 for provenance and TypeScript-specific verification.
+
+## Build distributable artifacts
+
+```sh
+npm run build:artifact
+npm run build:repository
+```
+
+The first command packages the whole Cockpit; the second also generates a
+Pages-ready repository in `services/artifact-repository/.build/public`.
+The generated YAML index supports multiple IDs and immutable versions.
+See [repository configuration and publication](services/artifact-repository/README.md).
+These commands generate local files and do not publish to GitHub.

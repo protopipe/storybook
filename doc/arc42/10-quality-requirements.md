@@ -151,3 +151,15 @@ and [Noesis M-020](https://github.com/protopipe/noesis/blob/main/doc/07_mechanic
 component invariants remain active across composition and explicit substitution.
 The developer test group is a technical rollout stage; it does not replace
 [explicit business ownership](https://github.com/protopipe/noesis/blob/main/doc/07_mechanics/approved/M-019_no-experiment_without_explicit-business-ownership.md).
+
+## 10.9 Initial artifact distribution verification
+
+The whole-Cockpit package and static repository increment adds executable
+acceptance examples for complete contents, deterministic archives, missing files,
+multiple IDs/versions, subpath-safe downloads, retained versions and unchanged
+output after integrity/conflict errors. Node checks additionally cover path and
+symlink rejection, decompression budgets and serialized generation. This slice
+verifies packaging and distribution; it does not complete generic child rendering,
+Page optimization, provider verification or experiment rollout.
+See [delivery evidence](../grill/static-artifact-repository.md#verification-evidence)
+for actual commands/results and browser/environment limitations.

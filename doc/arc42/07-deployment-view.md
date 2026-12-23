@@ -66,7 +66,7 @@ Playwright. `test-bdd` in the `test`/`ci` profiles runs the Cucumber acceptance
 suite without a Rust toolchain. The load profile checks the actual Storybook
 catalog through k6, with no WireMock or Rust demo dependency.
 
-## Complete component packages and static repository (delivery in progress)
+## Complete component packages and static repository
 
 The authorized first slice packages the existing whole Cockpit Page; internal
 partials are not independently deployable yet. Executable RFA output, source
@@ -75,8 +75,10 @@ inventoried with checksums. The complete package version covers all these inputs
 separately from the existing RFA source digest. Inline CSS remains in the RFA;
 the packaged CSS copy is inspection input, not an additional required stylesheet.
 
-The subsequent offline repository generator exposes multiple package IDs and
+The offline `services/artifact-repository` generator exposes multiple package IDs and
 versions through a static YAML index and relative archive links suitable for
 GitHub Pages project paths. It does not implement Helm's chart format or perform
 live publication. See [delivery design](../grill/artifact-delivery-design.md)
 for ownership, validation, staging and verification criteria.
+
+The implementation and operational limits are recorded in [ADR 0013](../adr/0013-package-components-and-generate-static-artifact-repositories.md) and the [generator README](../../services/artifact-repository/README.md). `npm run build:repository` builds the Cockpit package and generates a local Pages-ready output; it does not publish externally.

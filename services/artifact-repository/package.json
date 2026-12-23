@@ -1,0 +1,8 @@
+{
+  "name": "@protopipe/artifact-repository",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": { "generate": "tsx src/cli.ts" },
+  "dependencies": { "@protopipe/frontend-tooling": "*", "yaml": "2.9.1" }
+}

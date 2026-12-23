@@ -28,3 +28,5 @@ This scaffold uses ADRs to keep technology adoption explicit and aligned with th
 ADR 0012 supersedes the local Rust example decision in ADR 0004 and removes the
 ADR 0005 WireMock demo wiring. ADR 0006's Cucumber direction remains, implemented
 with Cucumber.js/TypeScript. Earlier ADRs remain historical records.
+
+- [0013: Component packages and static artifact repositories](0013-package-components-and-generate-static-artifact-repositories.md) — complete Cockpit bundle and offline YAML-indexed repository generation.
