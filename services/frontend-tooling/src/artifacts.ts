@@ -72,7 +72,7 @@ export function packageArtifact(options: {directory: string; output: string; id:
 }
 
 // Inspect only: do not extract or execute any archive member.
-export function inspectArtifact(archive: string | Buffer): ArtifactManifest {
+export function readArtifact(archive: string | Buffer): {manifest: ArtifactManifest; files: ReadonlyMap<string, Buffer>} {
   if ((typeof archive === 'string' ? fs.statSync(archive).size : archive.length) > 64 * 1024 * 1024) throw new Error('Artifact archive exceeds 64 MiB');
   const content = new Map<string, Buffer>();
   let total = 0;
@@ -97,5 +97,9 @@ export function inspectArtifact(archive: string | Buffer): ArtifactManifest {
   const manifest = parseManifest(read('artifact.manifest.json'));
   if (content.size !== manifest.files.length + 1) throw new Error('Unlisted artifact members');
   verifyFiles(manifest, read);
-  return manifest;
+  return {manifest, files: content};
+}
+
+export function inspectArtifact(archive: string | Buffer): ArtifactManifest {
+  return readArtifact(archive).manifest;
 }

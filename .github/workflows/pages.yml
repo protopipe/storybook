@@ -1,0 +1,69 @@
+name: Publish artifact repository
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: artifact-repository-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: read
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+      - name: Restore retained repository versions
+        shell: bash
+        run: |
+          if git ls-remote --exit-code --heads origin gh-pages > /dev/null; then
+            git fetch --no-tags origin gh-pages:refs/remotes/origin/gh-pages
+            mkdir -p services/artifact-repository/.build/public
+            git archive refs/remotes/origin/gh-pages | tar -x -C services/artifact-repository/.build/public
+          fi
+      - name: Verify and generate through the shared Compose profile
+        run: docker compose --profile artifacts run --rm build-artifacts
+      - name: Retain generated versions on gh-pages
+        shell: bash
+        run: |
+          storage="$RUNNER_TEMP/artifact-pages-storage"
+          if git show-ref --verify --quiet refs/remotes/origin/gh-pages; then
+            git worktree add --detach "$storage" refs/remotes/origin/gh-pages
+          else
+            git worktree add --detach "$storage" HEAD
+            git -C "$storage" checkout --orphan gh-pages
+          fi
+          git -C "$storage" rm -rf --ignore-unmatch .
+          cp -a services/artifact-repository/.build/public/. "$storage/"
+          git -C "$storage" config user.name 'github-actions[bot]'
+          git -C "$storage" config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git -C "$storage" add --all
+          if ! git -C "$storage" diff --cached --quiet; then
+            git -C "$storage" commit -m "Publish artifact repository for $GITHUB_SHA"
+            git -C "$storage" push origin HEAD:gh-pages
+          fi
+      - name: Upload Pages output
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: services/artifact-repository/.build/public
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+      - name: Deploy artifact repository
+        id: deployment
+        uses: actions/deploy-pages@v4

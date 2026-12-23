@@ -107,6 +107,28 @@ services:
     - storybook
     profiles:
     - load
+  build-artifacts:
+    image: node:24-bookworm-slim
+    working_dir: /workspace
+    volumes:
+    - .:/workspace:Z
+    - frontend-node-modules:/workspace/node_modules
+    - frontend-npm-cache:/npm-cache
+    environment:
+      npm_config_cache: /npm-cache
+    command:
+    - sh
+    - -ec
+    - |
+      npm ci --no-audit --no-fund
+      npm run typecheck
+      npm test
+      npm run build
+      npm run build:repository
+      node --import tsx node_modules/@cucumber/cucumber/bin/cucumber.js --profile focused tests/bdd/features/component-artifact-packaging.feature tests/bdd/features/static-artifact-repository.feature tests/bdd/features/artifact-cdn-resources.feature
+    profiles:
+    - artifacts
+
 volumes:
   frontend-node-modules: null
   frontend-npm-cache: null
