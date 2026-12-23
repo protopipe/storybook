@@ -63,3 +63,16 @@ The new API returns only validated in-memory archive members; it does not execut
 remote code or invoke tar extraction on the host. The distribution code writes
 only its resource allowlist into the generated staging directory. Existing
 archive inspection callers keep their original return type.
+
+## Initial publication permissions correction
+
+All three PRs merged into `main` after their CI (including browser and k6) passed.
+The user enabled GitHub Actions as the Pages source. Initial workflow run
+51428363269 built and verified successfully, but retention failed: container-owned
+staging output retained mkdtemp's mode 0700 after renaming to public, preventing
+the host runner from copying it. No site deployment or retained branch was created.
+
+The correction normalizes the completed static tree to readable files (0644) and
+traversable directories (0755) before the staged swap. Staging remains private
+while being built. A regression with umask 0077 first failed with a genuine
+`Untraversable output` assertion, then passed after the correction.

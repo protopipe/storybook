@@ -120,6 +120,16 @@ function writeRepository(stage: string, packages: Package[]): RepositoryIndex {
   fs.writeFileSync(path.join(stage, 'index.html'), `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Protopipe artifact repository</title><style>body{font:16px system-ui;margin:2rem;color:#172b27}table{border-collapse:collapse}td,th{text-align:left;padding:.6rem;border-bottom:1px solid #ddd}code{overflow-wrap:anywhere}main{overflow-x:auto}</style></head><body><h1>Protopipe artifact repository</h1><p>Versioned frontend component packages. <a href="index.yaml">Repository index (YAML)</a></p><main><h2>Component packages</h2><table><thead><tr><th>Component</th><th>Version</th><th>Atomic level</th><th>Artifact</th><th>SHA-256</th></tr></thead><tbody>${rows.join('')}</tbody></table><h2>Static resources (CDN)</h2><p>Direct resource URLs; this list does not prescribe a loading order.</p><table><thead><tr><th>Component</th><th>Version</th><th>Type</th><th>Resource</th><th>SHA-256</th></tr></thead><tbody>${resourceRows.join('')}</tbody></table></main></body></html>\n`);
   return index;
 }
+function makePubliclyReadable(directory: string) {
+  // mkdtemp keeps staging private. Normalize only the completed static tree,
+  // before exposing it to a different host user or deployment process.
+  for (const entry of fs.readdirSync(directory, {withFileTypes: true})) {
+    const file = path.join(directory, entry.name);
+    if (entry.isDirectory()) makePubliclyReadable(file);
+    else fs.chmodSync(file, 0o644);
+  }
+  fs.chmodSync(directory, 0o755);
+}
 export function generateRepository({config, output}: {config: string; output: string}) {
   config = path.resolve(config); output = path.resolve(output);
   if (config === output || config.startsWith(output + path.sep)) throw new Error('Configuration must be outside repository output');
@@ -133,6 +143,7 @@ export function generateRepository({config, output}: {config: string; output: st
     const packages = collectPackages(config, output);
     stage = fs.mkdtempSync(output + '.stage-');
     const index = writeRepository(stage, packages);
+    makePubliclyReadable(stage);
     if (fs.existsSync(output)) {
       backup = fs.mkdtempSync(output + '.backup-'); fs.rmdirSync(backup);
       fs.renameSync(output, backup);
