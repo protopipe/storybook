@@ -179,3 +179,22 @@ The Storybook service consumes this built manifest, not these templates. The
 example owns its component tests, while generic tooling and Storybook tests live
 in root `tests/`. A separate repository can eventually consume a published build
 package; package/CLI distribution is not part of this first extraction.
+
+## Complete distributable artifact
+
+Run `npm run build:artifact --workspace=@protopipe/examplefrontendapplication`
+from the workspace root (optional final argument: output directory). The command
+prints a deterministic `.tgz` path under `.build/packages` by default. Its
+`artifact.manifest.json` inventories the main RFA entry, compiled browser JS,
+TS/template sources, images, contracts, mock inputs and pre-rendered stories with
+SHA-256 hashes. The package version hashes the complete definition and file
+inventory; the existing runtime RFA source digest remains separate.
+
+The Cockpit remains one Page component. Its stylesheet is also exposed as
+`css/pages/cockpit/style.css`, while `embeddedStyles: true` records that the RFA
+already embeds it. Consumers must not inject that inspection copy a second time.
+The runtime tree is unchanged and can be statically served on its own. Supporting
+TS sources are included for inspection; they are not a standalone npm source
+project or a replacement for the executable `main` entry. Generic resource
+aggregation, final minification and independently replaceable children remain
+future work. See [package design](../../doc/grill/artifact-delivery-design.md).

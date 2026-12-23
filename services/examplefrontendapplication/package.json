@@ -9,7 +9,8 @@
     "preview": "npx serve dist",
     "test": "node --import tsx --test test/*.test.ts",
     "test:browser": "npm --prefix ../.. run test:browser",
-    "test:all": "npm test && npm run test:browser"
+    "test:all": "npm test && npm run test:browser",
+    "build:artifact": "tsx src/build/package.ts"
   },
   "dependencies": {
     "@protopipe/frontend-tooling": "*"
