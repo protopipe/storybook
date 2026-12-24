@@ -31,6 +31,28 @@ Then('its steps remain in this order:', function (this: AcceptanceWorld, table: 
 Given('a saved Lab {string} selects {string}', async function (this: AcceptanceWorld, title: string, stateId: string) {
   this.lab = await this.request('POST', '/api/labs', { ...selection, title, stateId }); assert.equal(this.lastStatus, 201); this.originalLab = this.lab;
 });
+Given('a saved Lab {string} selects {string} and replaces {string} with {string} in namespace {string}', async function (this: AcceptanceWorld, title: string, stateId: string, oldId: string, newId: string, namespace: string) {
+  this.lab = await this.request('POST', '/api/labs', {...selection, title, stateId, replacement: {old: oldId, new: newId, namespace}}); assert.equal(this.lastStatus, 201); this.originalLab = this.lab;
+});
+When('I create a Lab replacement from {string} to {string}', async function (this: AcceptanceWorld, oldId: string, newId: string) {
+  this.lab = await this.request('POST', '/api/labs', {...selection, title: 'Invalid replacement', stateId: 'market-pressure', replacement: {old: oldId, new: newId}});
+});
+Then('Lab publication is rejected with a replacement validation error', function (this: AcceptanceWorld) { assert.equal(this.lastStatus, 400); assert.match((this.lab as unknown as {error: string}).error, /Replacement requires distinct versioned RFA IDs/); });
+When('I request its Composer configuration', async function (this: AcceptanceWorld) { this.resolved = await this.request('GET', `/api/labs/${this.lab!.id}/revisions/${this.lab!.revision}/experiment.json`) as unknown as Revision; });
+Then('the configuration targets the Lab revision and Page scope', function (this: AcceptanceWorld) {
+  const config = this.resolved as unknown as {experiment_id: string; scope: {path: string; namespace?: string}; variants: Array<{id: string; weight: number; overrides?: Record<string, unknown>}>};
+  assert.equal(this.lastStatus, 200); assert.equal(config.experiment_id, `lab-${this.lab!.id}-r${this.lab!.revision}`); assert.equal(config.scope.path, '/cockpit/*'); assert.equal(config.scope.namespace, 'p_cockpit_v3.1.o_strategy-card_v3.*');
+});
+Then('the challenger replaces the exact component IDs in the exact namespace', function (this: AcceptanceWorld) {
+  const config = this.resolved as unknown as {variants: Array<{id: string; weight: number; overrides?: {rfa?: {old: string; new: string}}}>};
+  assert.deepEqual(config.variants.map(item => [item.id, item.weight]), [['control', 100], ['challenger', 0]]);
+  assert.deepEqual(config.variants[1].overrides?.rfa, {old: 'o_trend_v1', new: 'o_trend_s0123456789ab'});
+});
+Then('the control variant leaves components unchanged', function (this: AcceptanceWorld) { const config = this.resolved as unknown as {variants: Array<{overrides?: {rfa?: unknown}} >}; assert.equal(config.variants[0].overrides?.rfa, undefined); });
+When('I publish a new revision without a component replacement', async function (this: AcceptanceWorld) { this.lab = await this.request('POST', `/api/labs/${this.lab!.id}/revisions`, {...selection, title: this.lab!.title, stateId: 'growth-acceleration'}); assert.equal(this.lastStatus, 201); });
+When('I request the original revision configuration', async function (this: AcceptanceWorld) { this.resolved = await this.request('GET', `/api/labs/${this.originalLab!.id}/revisions/1/experiment.json`) as unknown as Revision; });
+Then('the original challenger still replaces the exact component IDs in the exact namespace', function (this: AcceptanceWorld) { const config = this.resolved as unknown as {scope: {namespace?: string}; variants: Array<{overrides?: {rfa?: {old: string; new: string}}}>}; assert.equal(config.scope.namespace, 'p_cockpit_v3.1.o_strategy-card_v3.*'); assert.deepEqual(config.variants[1].overrides?.rfa, {old: 'o_trend_v1', new: 'o_trend_s0123456789ab'}); });
+Then('the new revision has no component replacement', function (this: AcceptanceWorld) { const config = this.lab!.experiments[0]; assert.equal(config.scope.namespace, undefined); assert.equal(config.variants[0].id, 'selected'); });
 When('I publish a new revision selecting {string}', async function (this: AcceptanceWorld, stateId: string) {
   this.lab = await this.request('POST', `/api/labs/${this.lab!.id}/revisions`, { ...selection, title: this.lab!.title, stateId }); assert.equal(this.lastStatus, 201);
 });

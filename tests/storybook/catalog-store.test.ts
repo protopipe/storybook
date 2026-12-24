@@ -35,8 +35,8 @@ test('shared Lab revisions are immutable, pin inputs and survive source cleanup'
     const second = store.create('labs', { ...f.input, stateId: 'empty' }, apps, first.id);
     assert.equal(second.revision, 2);
     assert.equal(store.read('labs', first.id, 1).stateId, 'filled');
-    assert.equal(first.experiments[0].scope.path, '/independent/*');
-    assert.equal((first.experiments[0].variants[0].overrides.data.data.value as {state: string}).state, 'filled');
+    assert.equal(first.experiments[0]!.scope.path, '/independent/*');
+    assert.equal((first.experiments[0]!.variants[0]!.overrides?.data?.data.value as {state: string}).state, 'filled');
     fs.rmSync(f.source, { recursive: true });
     assert.equal(new Store(path.join(f.root, 'data')).read('labs', first.id, 1).inputDigest, first.inputDigest);
     assert.equal(store.list('labs').length, 2);

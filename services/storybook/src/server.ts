@@ -42,6 +42,12 @@ export function createApplication({ sources = defaultSources, dataDir = path.joi
         json(201, store.create((collection || revision)![1] as Collection, input, discover(sources), revision?.[2])); return;
       }
       if (revision && revision[3] && req.method === 'GET') { json(200, store.public(store.read(revision[1] as Collection, revision[2], revision[3]))); return; }
+      const experimentExport = pathname.match(/^\/api\/labs\/([a-f0-9-]+)\/revisions\/(\d+)\/experiment\.json$/);
+      if (experimentExport && req.method === 'GET') {
+        const record = store.read('labs', experimentExport[1], experimentExport[2]);
+        if (!record.experiments.length) throw new Unavailable('This Lab has no Composer configuration.');
+        json(200, record.experiments[0]); return;
+      }
       if (req.method !== 'GET') { json(405, { error: 'Method not allowed' }); return; }
       if (pathname === '/runtime/protopipe-abi.js') {
         res.writeHead(200, {'Content-Type': 'text/javascript; charset=utf-8'});

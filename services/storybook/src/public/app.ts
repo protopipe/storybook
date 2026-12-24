@@ -61,7 +61,9 @@ async function refreshRecords() {
       const card = text('article', '', 'catalog-card'); card.append(text('span', `Revision ${record.revision}`, 'badge'), text('h2', record.title), text('p', `${record.componentId} · ${record.steps.length} state(s)`));
       const link = text('a', type === 'labs' ? 'Activate Lab' : 'Open story'); link.href = `?${type === 'labs' ? 'lab' : 'story'}=${record.id}&revision=${record.revision}`;
       const revise = text('button', 'Create new revision'); revise.addEventListener('click', () => { const app = applications.find(item => item.id === record.applicationId); const component = app?.components.find(item => item.id === record.componentId); if (!app || !component) { message('The source component is unavailable.'); return; } showComponent(app, component); openAuthor(type, record); });
-      card.append(link, document.createElement('br'), revise); return card;
+      card.append(link);
+      if (type === 'labs') { const config = text('a', 'Composer experiment JSON'); config.href = `/api/labs/${record.id}/revisions/${record.revision}/experiment.json`; config.download = `lab-${record.id}-r${record.revision}.json`; card.append(document.createElement('br'), config); }
+      card.append(document.createElement('br'), revise); return card;
     }));
     if (!records[type].length) $(type).append(text('p', type === 'labs' ? 'No Labs yet. Explore a component to create one.' : 'No stories yet. Explore a component to create one.', 'muted'));
   }
@@ -91,10 +93,14 @@ function openAuthor(type: Collection, record?: Revision) {
   authorType = type; revisionId = record?.id;
   $('dialog-title').textContent = `${record ? 'New revision' : 'Create'} ${type === 'labs' ? 'Lab' : 'story'}`;
   $('record-title').value = record?.title || '';
+  ($('replacement-old') as HTMLInputElement).value = record?.replacement?.old || '';
+  ($('replacement-new') as HTMLInputElement).value = record?.replacement?.new || '';
+  ($('replacement-namespace') as HTMLInputElement).value = record?.replacement?.namespace || '';
   $('record-states').multiple = type === 'stories'; $('record-states').size = type === 'stories' ? selected.states.length : 1;
   $('states-label').firstChild!.textContent = type === 'stories' ? 'Story steps' : 'State';
+  $('replacement-fields').hidden = type !== 'labs';
   $('record-states').replaceChildren(...selected.states.map(state => { const option = new Option(state.name, state.id); option.selected = record ? record.steps.some(step => step.stateId === state.id) : state.id === $('state-select').value; return option; }));
-  $('author-help').textContent = type === 'stories' ? 'Select the states to walk through. They play in the listed order.' : 'Save this state as an experiment configuration you can share with the team.';
+  $('author-help').textContent = type === 'stories' ? 'Select the states to walk through. They play in the listed order.' : 'Save a state preview and optionally configure a versioned component replacement.';
   $('form-error').textContent = ''; $('author-dialog').showModal();
 }
 for (const button of document.querySelectorAll('[data-view]')) button.addEventListener('click', () => view((button as HTMLButtonElement).dataset.view || 'catalog'));
@@ -109,7 +115,11 @@ $('author-form').addEventListener('submit', async event => {
   event.preventDefault();
   if (!selected || !selectedApplication) return;
   const stateIds = [...$('record-states').selectedOptions].map(option => option.value);
-  const input = { title: $('record-title').value, applicationId: selectedApplication.id, componentId: selected.id, stateId: stateIds[0], stateIds };
+  const oldId = ($('replacement-old') as HTMLInputElement).value.trim();
+  const newId = ($('replacement-new') as HTMLInputElement).value.trim();
+  const namespace = ($('replacement-namespace') as HTMLInputElement).value.trim();
+  const input = { title: $('record-title').value, applicationId: selectedApplication.id, componentId: selected.id, stateId: stateIds[0], stateIds,
+    ...(oldId || newId || namespace ? {replacement: {old: oldId, new: newId, ...(namespace ? {namespace} : {})}} : {}) };
   const save = (event as SubmitEvent).submitter as HTMLButtonElement; save.disabled = true;
   try {
     const url = revisionId ? `/api/${authorType}/${revisionId}/revisions` : `/api/${authorType}`;

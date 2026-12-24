@@ -174,11 +174,14 @@ these paths within configured build roots. This local protocol is not a final
 external registry standard or a ProtoCatalog identity scheme.
 
 Saved Story/Lab records refer to copied immutable build outputs. Stories contain
-ordered static-state steps; a first Lab contains a selected state and one normal
-Composer data-override experiment, scoped by the component manifest. The browser
-plays pinned pre-rendered HTML, without running a second general experiment
-interpreter. File hashes protect retained snapshot identities. Revision updates
-create new records; removed or changed snapshot dependencies return HTTP 410.
+ordered static-state steps. Labs retain a selected state for pinned preview and
+can optionally declare a versioned component replacement and namespace. Each
+Lab revision exports a separate standard Composer Experiment configuration with
+control and challenger variants. Storybook does not contact Composer. Artifact
+availability and compatibility remain deployment-side checks. The browser
+continues to play pinned pre-rendered HTML. File hashes protect retained
+snapshot identities. Revision updates create new records; removed or changed
+snapshot dependencies return HTTP 410.
 
 See [service API and limitations](../../services/storybook/README.md).
 
