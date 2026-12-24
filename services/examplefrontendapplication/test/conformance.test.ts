@@ -34,7 +34,12 @@ function legacyReference() {
   }
   for (const category of ['atoms', 'molecules', 'organisms', 'templates'])
     register(path.join(sourceRoot, category));
-  return h.compile(fs.readFileSync(path.join(sourceRoot, 'pages/cockpit/index.hbs'), 'utf8'));
+  // Reconstruct the pre-extraction template, including standalone-line whitespace.
+  const page = fs.readFileSync(path.join(sourceRoot, 'pages/cockpit/index.hbs'), 'utf8');
+  return h.compile(page.replace(
+    '{{#each direction.health.statusRows}}            {{> "molecules/status-row/v1" .}}',
+    '            {{#each direction.health.statusRows}}\n            <div class="status-row"><span>{{label}}</span><strong>{{value}}</strong></div>',
+  ));
 }
 const legacy = legacyReference();
 
@@ -50,7 +55,10 @@ for (const state of states) {
   });
 }
 
+const atom = 'atoms/status-value/v1';
+const secondValue = `${pageId}.1.molecules/status-row/v1.${atom}`;
 const replacements = [
+  { old: atom, new: 'test/value', namespace: secondValue },
   { old: cardId, new: 'test/strategy-card', namespace: `${pageId}.0.${cardId}` },
   { old: 'organisms/trend/v1', new: 'test/trend', namespace: `${pageId}.1.${cardId}.organisms/trend/v1` },
 ];
@@ -59,6 +67,7 @@ const replacement: Render = (context) =>
   `<article data-test="replacement">${(context.data as { slug: string }).slug}</article>`;
 function overriddenRenderers() {
   const result = renderers();
+  result.set('test/value', () => '<strong>Replaced value</strong>');
   result.set('test/strategy-card', replacement);
   result.set('test/trend', trend);
   return result;
@@ -72,6 +81,15 @@ test('indexed override affects only the first strategy and cannot leak into a fr
   assert.ok(!html.includes(`<article id="${data.strategies[0].slug}"`));
   for (const strategy of data.strategies.slice(1)) assert.ok(html.includes(`<article id="${strategy.slug}"`));
   assert.equal(createHost(renderers())(pageId, { data }), legacy(data));
+});
+
+test('an indexed page replacement crosses the TSX molecule and changes only its second atom', () => {
+  const data = loadState('default');
+  const html = createHost(overriddenRenderers(), replacements)(pageId, { data });
+  const rows = [...html.matchAll(/<div class="status-row"><span>.*?<\/span><strong>(.*?)<\/strong>/g)];
+  assert.deepEqual(rows.map(row => row[1]), data.direction.health.statusRows.map(
+    ({ value }, index) => index === 1 ? 'Replaced value' : Handlebars.escapeExpression(String(value)),
+  ));
 });
 
 // Read actual Composer sources when available; never vendor a second reference implementation.
@@ -104,6 +122,7 @@ test(
       for (const [id, source] of sources)
         runtime.registerRfa(id, vm.runInContext(source, sandbox, { timeout: 5000 }) as Render);
       if (override) {
+        runtime.registerRfa('test/value', () => '<strong>Replaced value</strong>');
         runtime.registerRfa('test/strategy-card', replacement);
         runtime.registerRfa('test/trend', trend);
       }

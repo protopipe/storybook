@@ -1,10 +1,10 @@
 {
   "compilerOptions": {
     "target": "ES2022", "module": "NodeNext", "moduleResolution": "NodeNext",
-    "strict": true, "noEmit": true, "allowImportingTsExtensions": true,
+    "jsx": "react-jsx", "strict": true, "noEmit": true, "allowImportingTsExtensions": true,
     "esModuleInterop": true, "skipLibCheck": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"], "types": ["node"]
   },
-  "include": ["services/*/src/**/*.ts", "services/examplefrontendapplication/render.ts", "services/examplefrontendapplication/test/**/*.ts", "tests/**/*.ts", "playwright.config.ts", "scripts/**/*.ts"],
+  "include": ["services/*/src/**/*.tsx", "services/*/src/**/*.ts", "services/examplefrontendapplication/render.ts", "services/examplefrontendapplication/test/**/*.ts", "tests/**/*.ts", "playwright.config.ts", "scripts/**/*.ts"],
   "exclude": ["node_modules", "**/dist", "**/.build"]
 }

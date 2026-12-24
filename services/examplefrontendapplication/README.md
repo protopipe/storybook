@@ -2,8 +2,10 @@
 
 Cockpit is currently a pure page RFA: `render(context, partials) -> html`, with
 its complete rendering data bound to `context.data`. It has no IFA event logic,
-backend calls, experiment assignment or browser DOM effects. The strategy card and trend chart
-are separately registered child RFAs in the same distribution package.
+backend calls, experiment assignment or browser DOM effects. The Page includes a React status row
+for each health entry. Each row includes a Handlebars status value. These two
+children, the strategy card and the trend chart have separate RFA registrations
+in the local preview and separate versioned packages.
 
 ## Build and verify
 
@@ -36,6 +38,8 @@ it is no longer copied over the data-driven output.
 ## Rendering inputs
 
 - `src/pages/cockpit/index.hbs`: whole-page rendering template.
+- `src/molecules/status-row/v1/index.tsx`: React status row.
+- `src/atoms/status-value/v1/index.hbs`: inline value used by the row.
 - `src/organisms/strategy-card/v1/index.hbs`: replaceable child RFA.
 - `src/organisms/trend/v1/index.hbs`: replaceable nested RFA.
 - `src/pages/cockpit/data/default.json`: complete default rendering DTO.
@@ -61,10 +65,10 @@ backend domain model.
 dist/index.html                          Entry into the stories
 dist/cockpit/<state>.html                Static mock-backed preview
              assets/cockpit.rfa.js       Browser Page registration
-             assets/organisms/...        Browser child registrations
+             assets/<level>/...          Browser child registrations
              registrations.json          Ordered record and script paths
              cockpit.rfa.json            Composer Page RFA registration
-             organisms/...               Composer child RFA registrations
+             <level>/...                 Composer child RFA registrations
              story.json                  Preview state manifest
              mocks/<state>.json          Resolved rendering input
              mocks/<state>.page.json     Composer Page registration example
@@ -73,7 +77,7 @@ dist/cockpit/<state>.html                Static mock-backed preview
              contracts/cockpit-visual.contract.json
 ```
 
-The build parses Handlebars templates and emits engine-free JavaScript.
+The build parses Handlebars and the [supported TSX subset](../frontend-tooling/README.md) and emits engine-free JavaScript.
 Storybook loads its shared host from `/runtime/protopipe-abi.js`. For browser rendering load the scripts
 relative to `cockpit/registrations.json` in list order. Call
 `window.protopipeAbi.renderTemplate('p_cockpit_v1', data)`. Static previews
@@ -173,7 +177,7 @@ the reference application separate from Storybook. Its compiler now comes from
 here. The root npm workspace installs the local package.
 
 The build emits `dist/catalog.manifest.json` with one deployable Page RFA, three
-state inputs/previews, contract paths and two child template references.
+state inputs/previews, contract paths and four child template references.
 `<state>.rfa.html` is the clean RFA output used in Storybook's iframe; the earlier
 `<state>.html` retains standalone preview navigation.
 

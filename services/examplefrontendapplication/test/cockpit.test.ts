@@ -74,7 +74,7 @@ test('export contains separate ABI registrations, fixture contracts and usable s
     assert.equal(fs.existsSync(path.join(output, 'protopipe-abi.js')), false);
     vm.runInNewContext(browserAdapter(), sandbox);
     const {registrations} = JSON.parse(fs.readFileSync(path.join(result.pageDir, 'registrations.json'), 'utf8'));
-    assert.equal(registrations.length, 3);
+    assert.equal(registrations.length, 5);
     for (const {script, record, id} of registrations) {
       assert.equal(JSON.parse(fs.readFileSync(path.join(result.pageDir, record), 'utf8')).source, tree.get(id));
       vm.runInNewContext(fs.readFileSync(path.join(result.pageDir, script), 'utf8'), sandbox);

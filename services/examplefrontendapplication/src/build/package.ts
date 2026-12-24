@@ -16,7 +16,9 @@ export function packageCockpit({output = path.join(root, '.build/packages'), rel
   const packages = [];
   for (const [id, source] of tree) {
       const directory = fs.mkdtempSync(path.join(output, `${id}-`));
-      const level = id.startsWith('p_') ? 'page' : 'organism';
+      const levels = { p: 'page', o: 'organism', m: 'molecule', a: 'atom' } as const;
+      const level = levels[id[0] as keyof typeof levels];
+      if (!level) throw new Error(`Unknown component level for ${id}`);
       const baseId = id.replace(/_(?:v[0-9]+|s[a-f0-9]{12})$/, '_v1');
       const sourceId = Object.entries(componentIds).find(([, componentId]) => componentId === baseId)?.[0];
       if (!sourceId) throw new Error(`No component source is declared for ${id}`);
@@ -40,9 +42,9 @@ export function packageCockpit({output = path.join(root, '.build/packages'), rel
       } else {
         for (const childFile of fs.readdirSync(sourceDirectory)) {
           const sourceFile = path.join(sourceDirectory, childFile);
-          if (fs.statSync(sourceFile).isFile() && childFile.endsWith('.hbs')) {
+          if (fs.statSync(sourceFile).isFile() && /\.(hbs|tsx)$/.test(childFile)) {
             fs.copyFileSync(sourceFile, path.join(directory, childFile));
-            files.push({path: childFile, kind: 'template'});
+            files.push({path: childFile, kind: childFile.endsWith('.tsx') ? 'typescript' : 'template'});
           }
         }
       }

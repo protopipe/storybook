@@ -168,8 +168,8 @@ templates. The real logo is packaged locally. No IFA/event logic is introduced.
 The example emits `dist/catalog.manifest.json` with `schemaVersion: 1`, an
 application identity, and published components. Components carry identity,
 RFA/IFA kind, Atomic Design level, artifact/version, named input/preview paths,
-contract paths and internal-template references. The catalog lists the Page RFA. Its two child RFAs are independently
-replaceable within the same package. `services/storybook/src/catalog.ts` resolves and checks
+contract paths and internal-template references. The catalog lists the Page RFA. Its four child RFAs are independently
+replaceable and packaged separately for distribution. `services/storybook/src/catalog.ts` resolves and checks
 these paths within configured build roots. This local protocol is not a final
 external registry standard or a ProtoCatalog identity scheme.
 
@@ -194,3 +194,9 @@ conditions, array iteration, indices and static component calls. A Page and its
 children have separate registration records. A child receives the selected data
 under the same binding while preserving the parent context. The host resolves
 indexed namespaces and substitutions. Unsupported syntax fails during the build.
+
+Cockpit also uses the [TSX subset](../../services/frontend-tooling/README.md)
+for a status-row Molecule between the Handlebars Page and status-value Atom.
+The compiler preserves both includes. Only the Page loop supplies an index.
+The native React preview uses an optional context provider and an inline span.
+The deployed RFAs execute without React or Handlebars.

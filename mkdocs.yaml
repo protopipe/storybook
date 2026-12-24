@@ -9,6 +9,7 @@ theme:
 
 nav:
   - Home: README.md
+  - RFAs and framework modules: doc/rfas-and-framework-modules.md
   - Architecture:
       - Overview: doc/arc42/README.md
       - "01: Introduction and Goals": doc/arc42/01-introduction.md

@@ -13,11 +13,15 @@
     "build:artifact": "tsx src/build/package.ts"
   },
   "dependencies": {
-    "@protopipe/frontend-tooling": "*",
-    "@protopipe/frontend-runtime": "*"
+    "@protopipe/frontend-runtime": "*",
+    "@protopipe/frontend-tooling": "*"
   },
   "devDependencies": {
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
     "ajv": "^8.20.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
     "serve": "^14.2.0",
     "typescript": "*"
   }

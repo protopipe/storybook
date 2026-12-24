@@ -3,6 +3,9 @@
 Frontend/UX catalog and authoring workspace, with an independently built example
 frontend application and a first reusable RFA compiler.
 
+See [RFAs and framework modules](doc/rfas-and-framework-modules.md) to decide
+when to share a component and when to publish a Page alone.
+
 ## Start from the repository root
 
 ```sh

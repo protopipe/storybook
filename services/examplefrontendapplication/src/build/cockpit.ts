@@ -9,7 +9,7 @@ import { Ajv } from 'ajv';
 
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const readJson = (file: string) => JSON.parse(fs.readFileSync(file, 'utf8'));
-export interface CockpitData { title: string; hero: { title: string; description: string }; strategies: Array<{slug: string; name: string; burnRate: number; chart: {path: string; [key: string]: unknown}; [key: string]: unknown}>; detail: {ctaTarget: string; question: string; [key: string]: unknown}; direction: {health: {score: number; [key: string]: unknown}; [key: string]: unknown}; [key: string]: unknown }
+export interface CockpitData { title: string; hero: { title: string; description: string }; strategies: Array<{slug: string; name: string; burnRate: number; chart: {path: string; [key: string]: unknown}; [key: string]: unknown}>; detail: {ctaTarget: string; question: string; [key: string]: unknown}; direction: {health: {score: number; statusRows: Array<{label: string; value: string | number}>; [key: string]: unknown}; [key: string]: unknown}; [key: string]: unknown }
 const schema = readJson(path.join(root, 'contracts/cockpit-page.schema.json'));
 const validate = new Ajv({ allErrors: true, strict: true }).compile(schema);
 export const story = readJson(path.join(root, 'src/pages/cockpit/story.json')) as {id: string; states: Array<{id: string; name: string}>};
@@ -40,6 +40,8 @@ export function loadState(id: string): CockpitData {
 
 export const componentIds = {
   'pages/cockpit': 'p_cockpit_v1',
+  'atoms/status-value/v1': 'a_status-value_v1',
+  'molecules/status-row/v1': 'm_status-row_v1',
   'organisms/strategy-card/v1': 'o_strategy-card_v1',
   'organisms/trend/v1': 'o_trend_v1',
 } as const;
@@ -121,7 +123,7 @@ export function build({ output = path.join(root, 'dist'), state }: {output?: str
       artifact: 'cockpit/cockpit.rfa.json', version, routeScope: '/cockpit/*',
       states: states.map(item => ({ id: item.id, name: item.name, preview: `cockpit/${item.id}.rfa.html`, input: `cockpit/mocks/${item.id}.json` })),
       contracts: ['cockpit/contracts/cockpit-page.schema.json', 'cockpit/contracts/cockpit-visual.contract.json'],
-      internalTemplates: ['organisms/strategy-card/v1', 'organisms/trend/v1'] }],
+      internalTemplates: [...tree.keys()].filter(id => id !== pageId) }],
   }, null, 2)}\n`);
   fs.writeFileSync(path.join(output, 'index.html'), `<!doctype html><html lang="en"><meta charset="utf-8"><title>Cockpit stories</title><h1>Cockpit page RFA</h1><a href="./cockpit/${state || 'default'}.html">Open cockpit</a></html>\n`);
   return { pageDir, version, states: states.map(item => item.id) };

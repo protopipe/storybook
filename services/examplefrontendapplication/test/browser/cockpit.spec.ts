@@ -23,6 +23,9 @@ for (const state of story.states) {
     await expect(page).toHaveTitle(data.title);
     await expect(page.getByRole('heading', { name: data.hero.title, exact: true, includeHidden: true }).first()).toHaveText(data.hero.title);
     await expect(page.locator('#strategyGrid .card')).toHaveCount(data.strategies.length);
+    await expect(page.locator('.status-row strong')).toHaveText(
+      data.direction.health.statusRows.map(({ value }: { value: string | number }) => String(value)),
+    );
     await expect(page.locator('.side #question')).toHaveText(data.detail.question);
     await expect(page.locator('script')).toHaveCount(0);
     const nav = page.getByRole('navigation', { name: 'Story states' });

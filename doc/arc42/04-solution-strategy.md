@@ -33,6 +33,9 @@ used for previews. An always-running Composer is not required on static hosts.
 
 ## 4.3 Compose scenarios along Atomic Design
 
+See [RFAs and framework modules](../rfas-and-framework-modules.md) for Page-only
+publication, cross-team reuse and current include validation.
+
 Components bring named test states and scenarios tested on their own level.
 Organisms and pages may select existing child states or define their own,
 then express relationships as larger scenarios and contract candidates.

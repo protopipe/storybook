@@ -1,5 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { compileTsx } from './tsx.ts';
 import Handlebars from 'handlebars';
 
 export interface CompileOptions {
@@ -30,7 +31,7 @@ const quote = JSON.stringify;
 
 /** Compile only the deliberately supported template language; no template engine ships. */
 function compile(file: string, binding: string, include: (name: string) => string): string {
-  const ast = Handlebars.parse(fs.readFileSync(file, 'utf8')) as unknown as Node;
+  const text = fs.readFileSync(file, 'utf8');
   const fail = (node: Node, reason: string): never => {
     throw new Error(
       `${file}:${node.loc?.start.line ?? 1}:${node.loc?.start.column ?? 0}: Unsupported template syntax: ${reason}`,
@@ -88,7 +89,9 @@ function compile(file: string, binding: string, include: (name: string) => strin
       })
       .join('\n');
   }
-  const code = body(ast.body ?? [], `context[${quote(binding)}]`);
+  const code = file.endsWith('.tsx')
+    ? compileTsx(file, text, binding, include)
+    : body((Handlebars.parse(text) as unknown as Node).body ?? [], `context[${quote(binding)}]`);
   return `(function(context,partials){
 const get=(obj,parts)=>{for(const part of parts){if(obj==null||!Object.prototype.hasOwnProperty.call(Object(obj),part))return undefined;obj=obj[part];}return obj;};
 const str=v=>v==null?'':String(v);
@@ -128,8 +131,10 @@ export function compileRfaTree(options: CompileOptions & { id: string; artifactI
         name.split('/').some((p) => !p || p === '.' || p === '..')
       )
         throw new Error(`Unsafe partial name: ${name}`);
-      const child = path.join(root, name, 'index.hbs');
-      if (!fs.existsSync(child)) throw new Error(`Missing partial: ${name}`);
+      const candidates = ['index.hbs', 'index.tsx'].map(file => path.join(root, name, file)).filter(file => fs.existsSync(file));
+      if (candidates.length > 1) throw new Error(`Ambiguous partial: ${name}`);
+      const [child] = candidates;
+      if (!child) throw new Error(`Missing partial: ${name}`);
       if (!fs.realpathSync(child).startsWith(fs.realpathSync(root) + path.sep))
         throw new Error(`Unsafe partial path: ${name}`);
       const targetId = artifactId(name);

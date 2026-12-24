@@ -333,8 +333,7 @@ h2{font-size:18px;margin:0}
         <div class="ring" style="--health-score:{{direction.health.score}}"><div><b>{{direction.health.score}}</b><span>{{direction.health.label}}</span></div></div>
         <div>
           <div class="status-list">
-            {{#each direction.health.statusRows}}
-            <div class="status-row"><span>{{label}}</span><strong>{{value}}</strong></div>
+{{#each direction.health.statusRows}}            {{> "molecules/status-row/v1" .}}
             {{/each}}
           </div>
         </div>

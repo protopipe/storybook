@@ -4,7 +4,7 @@ import path from 'node:path';
 import { Given, When, Then } from '@cucumber/cucumber';
 import { AcceptanceWorld } from '../support/world.ts';
 
-interface PackageResult { archive: string; manifest: { id: string; version: string; main: string; files: Array<{path: string; kind: string; sha256: string}> }; directory: string; packages: Array<{manifest: {id: string; version: string; main: string}; directory: string}> }
+type PackageResult = ReturnType<typeof import('../../../services/examplefrontendapplication/src/build/package.ts').packageCockpit>;
 let result: PackageResult;
 let second: PackageResult;
 let failure: Error | undefined;
@@ -51,7 +51,7 @@ Then('packaging fails identifying the missing image', function () {
   assert.match(failure?.message ?? '', /missing.svg/);
 });
 Then('its manifest contains separate artifacts for the Page, Trend and Strategy Card', function () {
-  assert.deepEqual(result.packages.map(item => item.manifest.id.replace(/_s[a-f0-9]{12}$/, '_v1')).sort(), ['o_strategy-card_v1', 'o_trend_v1', 'p_cockpit_v1'].sort());
+  assert.deepEqual(result.packages.map(item => item.manifest.id.replace(/_s[a-f0-9]{12}$/, '_v1')).sort(), ['a_status-value_v1', 'm_status-row_v1', 'o_strategy-card_v1', 'o_trend_v1', 'p_cockpit_v1'].sort());
 });
 Then('each artifact has an atomic-level-prefixed versioned ID', function () {
   for (const item of result.packages) assert.match(item.manifest.id, /^[pmoa]_[a-z-]+_(?:v[1-9][0-9]*|s[a-f0-9]{12})$/);
@@ -60,6 +60,10 @@ Then('the Page references its children by their versioned IDs', function () {
   const page = result.packages.find(item => item.manifest.id.startsWith('p_'))!;
   const source = fs.readFileSync(path.join(page.directory, page.manifest.main), 'utf8');
   assert.match(source, /o_strategy-card_(?:v1|s[a-f0-9]{12})/);
+  const row = result.packages.find(item => item.manifest.level === 'molecule')!;
+  const atom = result.packages.find(item => item.manifest.level === 'atom')!;
+  assert.ok(source.includes(row.manifest.id));
+  assert.ok(fs.readFileSync(path.join(row.directory, row.manifest.main), 'utf8').includes(atom.manifest.id));
   assert.match(source, /o_trend_(?:v1|s[a-f0-9]{12})/);
 });
 When('I package Cockpit release {int} from Git commit {string}', async function (this: AcceptanceWorld, version: number, sha: string) {
