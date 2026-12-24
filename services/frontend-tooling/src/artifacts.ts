@@ -4,12 +4,12 @@ import { createHash } from 'node:crypto';
 import * as tar from 'tar';
 import { gunzipSync } from 'node:zlib';
 
-export const fileKinds = ['css', 'javascript', 'typescript', 'image', 'template', 'contract', 'stubdata', 'preview', 'metadata'] as const;
+export const fileKinds = ['css', 'javascript', 'typescript', 'image', 'font', 'media', 'template', 'contract', 'stubdata', 'preview', 'metadata'] as const;
 export type FileKind = typeof fileKinds[number];
 export interface ArtifactFile { path: string; kind: FileKind; sha256: string }
 export interface ArtifactManifest {
   schemaVersion: 1; id: string; version: string; kind: 'rfa';
-  level: 'atom' | 'molecule' | 'organism' | 'template' | 'page';
+  level: 'atom' | 'molecule' | 'organism' | 'template' | 'page'; cdnLayout?: 'component-id';
   main: string; files: ArtifactFile[]; embeddedStyles?: boolean;
 }
 export const digest = (data: string | Buffer) => createHash('sha256').update(data).digest('hex');
@@ -37,6 +37,7 @@ export function parseManifest(data: Buffer | string): ArtifactManifest {
   const m = JSON.parse(data.toString()) as ArtifactManifest;
   if (m.schemaVersion !== 1 || m.kind !== 'rfa' || !['atom', 'molecule', 'organism', 'template', 'page'].includes(m.level) || !Array.isArray(m.files) || !m.files.length) throw new Error('Invalid artifact manifest');
   identifier(m.id); identifier(m.version); safePath(m.main);
+  if (m.cdnLayout !== undefined && m.cdnLayout !== 'component-id') throw new Error('Invalid CDN layout');
   const paths = new Set<string>();
   for (const file of m.files) {
     safePath(file.path);
@@ -56,10 +57,10 @@ export function validateArtifactDirectory(directory: string): ArtifactManifest {
   verifyFiles(manifest, file => regularFile(directory, file));
   return manifest;
 }
-export function packageArtifact(options: {directory: string; output: string; id: string; version?: string; level: ArtifactManifest['level']; main: string; embeddedStyles?: boolean; files: Array<{path: string; kind: FileKind}>}) {
+export function packageArtifact(options: {directory: string; output: string; id: string; version?: string; level: ArtifactManifest['level']; main: string; embeddedStyles?: boolean; cdnLayout?: 'component-id'; files: Array<{path: string; kind: FileKind}>}) {
   identifier(options.id);
   const files = [...options.files].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0).map(file => ({ ...file, sha256: digest(regularFile(options.directory, file.path)) }));
-  const definition = {schemaVersion: 1 as const, id: options.id, kind: 'rfa' as const, level: options.level, main: options.main, ...(options.embeddedStyles ? {embeddedStyles: true} : {}), files};
+  const definition = {schemaVersion: 1 as const, id: options.id, kind: 'rfa' as const, level: options.level, main: options.main, ...(options.embeddedStyles ? {embeddedStyles: true} : {}), ...(options.cdnLayout ? {cdnLayout: options.cdnLayout} : {}), files};
   const manifest: ArtifactManifest = {...definition, version: options.version ?? digest(JSON.stringify(definition))};
   parseManifest(JSON.stringify(manifest));
   fs.writeFileSync(path.join(options.directory, 'artifact.manifest.json'), JSON.stringify(manifest, null, 2) + '\n');

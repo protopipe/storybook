@@ -42,6 +42,19 @@ Given('a component archive has CSS, JavaScript, images and supporting source fil
   const artifact = fixture(this.directory); originals = new Map(artifact.manifest.files.map(file => [file.path, fs.readFileSync(path.join(artifact.directory, file.path))]));
   configure(this.directory, [artifact.archive]);
 });
+Given('a versioned component archive declares CSS, JavaScript and nested media', function (this: AcceptanceWorld) {
+  const directory = fs.mkdtempSync(path.join(this.directory, 'modern-cdn-'));
+  const files: Array<[string, FileKind, string]> = [
+    ['component.rfa.json', 'metadata', '{"id":"o_card_s0123456789ab","version":"s0123456789ab"}'],
+    ['styles.css', 'css', 'body{background:url("../images/o_card_s0123456789ab/icon%20%231.svg")}'],
+    ['bundle.js', 'javascript', 'export const card=true;'],
+    ['images/icon #1.svg', 'image', '<svg/>'], ['media/demo clip.webm', 'media', 'video-bytes'],
+  ];
+  for (const [file, , bytes] of files) {fs.mkdirSync(path.dirname(path.join(directory, file)), {recursive: true});fs.writeFileSync(path.join(directory, file), bytes);}
+  const artifact = packageArtifact({directory, output: path.join(this.directory, 'archives'), id: 'o_card_s0123456789ab', version: 's0123456789ab', level: 'organism', main: 'component.rfa.json', cdnLayout: 'component-id', files: files.map(([file, kind]) => ({path: file, kind}))});
+  originals = new Map(artifact.manifest.files.map(file => [file.path, fs.readFileSync(path.join(artifact.directory, file.path))]));
+  configure(this.directory, [artifact.archive]);
+});
 When('I generate its CDN repository', function () {generateRepository({config, output});});
 Then('its archive remains downloadable under packages', function () {assert.ok(fs.existsSync(path.join(output, index().entries.card[0].url)));assert.ok(index().entries.card[0].url.startsWith('packages/'));});
 Then('only declared CSS, JavaScript and images appear under cdn', function () {
@@ -72,6 +85,22 @@ Then('the stylesheet image and JavaScript import resolve within that version', f
   const url = (source: string) => new URL(resources.find(resource => resource.source === source)!.url, 'https://example.test/project/');
   assert.equal(new URL('./icon%20%231.svg', url('assets/style.css')).href, url('assets/icon #1.svg').href);
   assert.equal(new URL('./chunk.js', url('assets/main.js')).href, url('assets/chunk.js').href);
+});
+Then('CSS and JavaScript use flat component ID filenames', function () {
+  const resources = index().entries['o_card_s0123456789ab'][0].resources!;
+  assert.ok(resources.some(resource => resource.url === 'cdn/css/o_card_s0123456789ab.css'));
+  assert.ok(resources.some(resource => resource.url === 'cdn/js/o_card_s0123456789ab.js'));
+});
+Then('images and media use a component ID directory', function () {
+  const resources = index().entries['o_card_s0123456789ab'][0].resources!;
+  assert.ok(resources.some(resource => resource.url === 'cdn/images/o_card_s0123456789ab/icon%20%231.svg'));
+  assert.ok(resources.some(resource => resource.url === 'cdn/media/o_card_s0123456789ab/demo%20clip.webm'));
+});
+Then('every component CDN URL returns its original bytes', function () {
+  for (const resource of index().entries['o_card_s0123456789ab'][0].resources!) {
+    assert.equal(digest(fs.readFileSync(path.join(output, decodeURIComponent(resource.url)))), resource.sha256);
+    assert.equal(resource.sha256, digest(originals.get(resource.source)!));
+  }
 });
 Given('a CDN repository already contains card version {string}', function (this: AcceptanceWorld, version: string) {configure(this.directory, [fixture(this.directory, version).archive]);generateRepository({config, output});failure = undefined;});
 When('I add card version {string} without relisting the original', function (this: AcceptanceWorld, version: string) {configure(this.directory, [fixture(this.directory, version).archive]);generateRepository({config, output});});

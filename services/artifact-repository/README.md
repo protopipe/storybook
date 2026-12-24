@@ -94,16 +94,19 @@ Generation also writes a separate root folder:
 
 ```text
 packages/<id>/<version>.tgz
-cdn/<atomic-level>/<id>/<version>/<original-package-path>
+cdn/<asset-type>/<versioned-component-id>.<extension>
+cdn/images/<versioned-component-id>/<asset-path>
+cdn/fonts/<versioned-component-id>/<asset-path>
+cdn/media/<versioned-component-id>/<asset-path>
 ```
 
 Each index entry has a `resources` list with `source`, `kind`, relative encoded
-`url`, `sha256` and `size`. Only declared CSS, compiled JavaScript and images are
-projected. TS, contracts, fixtures and source templates remain in the archive.
-Original directory layout and file bytes are preserved; relative references
-between published files continue to resolve under a GitHub Pages project prefix.
-The generator does not parse/rewrite CSS or JS references or establish arbitrary
-dependency closure; that remains the component build's responsibility.
+`url`, `sha256` and `size`. New component packages project declared CSS, compiled
+JavaScript, images, fonts and media under the asset-type paths above. Legacy
+packages retain their published `cdn/<level>/<id>/<version>/<original-path>` URLs.
+TS, contracts, fixtures and source templates remain in archives. The generator
+does not rewrite resource references. Component builds must provide references
+that resolve under the GitHub Pages project prefix.
 The resource list describes availability, not script/style loading order. In
 particular, the Cockpit stylesheet is already embedded in the Page RFA.
 

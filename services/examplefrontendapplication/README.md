@@ -186,17 +186,12 @@ package; package/CLI distribution is not part of this first extraction.
 
 Run `npm run build:artifact --workspace=@protopipe/examplefrontendapplication`
 from the workspace root (optional final argument: output directory). The command
-prints a deterministic `.tgz` path under `.build/packages` by default. Its
-`artifact.manifest.json` inventories the main RFA entry, compiled browser JS,
-TS/template sources, images, contracts, mock inputs and pre-rendered stories with
-SHA-256 hashes. The package version hashes the complete definition and file
-inventory; the existing runtime RFA source digest remains separate.
-
-The Cockpit remains one Page component. Its stylesheet is also exposed as
-`css/pages/cockpit/style.css`, while `embeddedStyles: true` records that the RFA
-already embeds it. Consumers must not inject that inspection copy a second time.
-The runtime tree is unchanged and can be statically served on its own. Supporting
-TS sources are included for inspection; they are not a standalone npm source
-project or a replacement for the executable `main` entry. Generic resource
-aggregation, final minification and independently replaceable children remain
-future work. See [package design](../../doc/grill/artifact-delivery-design.md).
+prints one `.tgz` path per Page and child RFA under `.build/packages` by default. Set
+`PROTOPIPE_RELEASE_VERSION` to a positive integer for a release. Snapshot builds
+use the first 12 characters of the full Git commit SHA and require a clean worktree.
+Each manifest identifies one RFA and its owned files with SHA-256 checksums.
+The Page keeps its CSS embedded and marks `embeddedStyles: true`; its separately
+published CSS is available to other consumers. Page and child packages are
+published independently and the Page refers to versioned child IDs. CDN paths
+follow the asset type and full component ID. See the artifact repository guide
+for the URL layout.

@@ -49,7 +49,7 @@ export function packageCockpit({output = path.join(root, '.build/packages'), rel
       const provenancePath = 'provenance.json';
       fs.writeFileSync(path.join(directory, provenancePath), JSON.stringify({repository: 'protopipe/storybook', commit: snapshotSha.toLowerCase()}, null, 2) + '\n');
       files.push({path: provenancePath, kind: 'metadata'});
-      packages.push(packageArtifact({directory, output, id: versionedId, version: idVersion, level, main, embeddedStyles: level === 'page', files}));
+      packages.push(packageArtifact({directory, output, id: versionedId, version: idVersion, level, main, embeddedStyles: level === 'page', cdnLayout: 'component-id', files}));
   }
   return {...packages.find(item => item.manifest.level === 'page')!, packages};
 }
@@ -59,6 +59,6 @@ function readGitSha() {
   return sha;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const result = packageCockpit({output: process.argv[2] ? path.resolve(process.argv[2]) : undefined});
+  const result = packageCockpit({output: process.argv[2] ? path.resolve(process.argv[2]) : undefined, releaseVersion: process.env.PROTOPIPE_RELEASE_VERSION || undefined});
   for (const artifact of result.packages) console.log(artifact.archive);
 }

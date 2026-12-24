@@ -85,11 +85,13 @@ The implementation and operational limits are recorded in [ADR 0013](../adr/0013
 
 ### Direct resources and Pages deployment
 
-The repository generator also exposes manifest-declared CSS, JS and images in
-`cdn/<level>/<id>/<version>/<original-path>`, beside `packages/`. Index URLs are
-relative and encoded; original bytes and relative layout are retained. Sources,
-contracts and fixtures remain archive-only. The distribution layer does not
-rewrite or analyze resource references. See [ADR 0014](../adr/0014-expose-static-resources-in-a-separate-cdn-root.md).
+The repository generator exposes new component CSS and JavaScript as
+`cdn/css/<versioned-id>.css` and `cdn/js/<versioned-id>.js`. Images, fonts and
+other media live below `cdn/<asset-type>/<versioned-id>/`. Existing packages
+retain their original `cdn/<level>/<id>/<version>/<path>` layout. Index URLs are
+relative and encoded while filesystem paths retain their original characters.
+Resource bytes and checksums are verified. The build owns reference correctness.
+See [ADR 0017](../adr/0017-address-cdn-resources-by-component-id.md).
 
 The Pages workflow uses the shared `artifacts` Compose profile and retains prior
 published versions on `gh-pages` before deploying through GitHub Actions. Source

@@ -4,7 +4,7 @@ import { parse, stringify } from 'yaml';
 import { digest, identifier, readArtifact, safePath, type ArtifactManifest } from '@protopipe/frontend-tooling/artifacts';
 
 export interface CdnResource {
-  source: string; kind: 'css' | 'javascript' | 'image'; url: string; sha256: string; size: number;
+  source: string; kind: 'css' | 'javascript' | 'image' | 'font' | 'media'; url: string; sha256: string; size: number;
 }
 export interface RepositoryEntry {
   version: string; kind: 'rfa'; level: ArtifactManifest['level']; main: string;
@@ -17,7 +17,16 @@ export interface RepositoryIndex {
 interface Package {manifest: ArtifactManifest; bytes: Buffer; files: ReadonlyMap<string, Buffer>; entry: RepositoryEntry}
 const archiveURL = (id: string, version: string) => `packages/${identifier(id)}/${identifier(version)}.tgz`;
 const cdnPath = (manifest: ArtifactManifest, source: string) => `cdn/${manifest.level}/${manifest.id}/${manifest.version}/${safePath(source)}`;
+const componentCdnPath = (kind: CdnResource['kind'], id: string, source: string) => {
+  const safeId = identifier(id);
+  if (kind === 'css' || kind === 'javascript') return `cdn/${kind === 'javascript' ? 'js' : 'css'}/${safeId}.${kind === 'javascript' ? 'js' : 'css'}`;
+  const root = kind === 'image' ? 'images' : kind === 'font' ? 'fonts' : 'media';
+  return `cdn/${root}/${safeId}/${safePath(source)}`;
+};
 const encodePath = (relative: string) => relative.split('/').map(encodeURIComponent).join('/');
+const resourcePath = (manifest: ArtifactManifest, source: string, kind: CdnResource['kind']) => manifest.cdnLayout === 'component-id'
+  ? componentCdnPath(kind, manifest.id, source.replace(/^(?:images|fonts|media)\//, ''))
+  : cdnPath(manifest, source);
 const key = (manifest: ArtifactManifest) => `${manifest.id}/${manifest.version}`;
 function archiveOnly(manifest: ArtifactManifest, source: string) {
   return source.endsWith('.rfa.js') || (
@@ -27,6 +36,12 @@ function archiveOnly(manifest: ArtifactManifest, source: string) {
   );
 }
 function cdnResources(manifest: ArtifactManifest, files: ReadonlyMap<string, Buffer>): CdnResource[] {
+  const modern = manifest.cdnLayout === 'component-id';
+  return manifest.files.filter(file => ['css', 'javascript', 'image', 'font', 'media'].includes(file.kind)).map(file => ({
+    source: file.path, kind: file.kind as CdnResource['kind'], url: encodePath(resourcePath(manifest, file.path, file.kind as CdnResource['kind'])), sha256: file.sha256, size: files.get(file.path)!.length,
+  }));
+}
+function legacyCdnResources(manifest: ArtifactManifest, files: ReadonlyMap<string, Buffer>): CdnResource[] {
   return manifest.files.filter(file => ['css', 'javascript', 'image'].includes(file.kind)).map(file => ({
     source: file.path, kind: file.kind as CdnResource['kind'], url: encodePath(cdnPath(manifest, file.path)), sha256: file.sha256, size: files.get(file.path)!.length,
   }));
@@ -76,7 +91,7 @@ function previousPackages(output: string): Package[] {
 }
 function verifyPreviousResources(output: string, pkg: Package, resources: CdnResource[] | undefined) {
   const current = pkg.entry.resources!;
-  const legacy = cdnResources(pkg.manifest, pkg.files);
+  const legacy = legacyCdnResources(pkg.manifest, pkg.files);
   const matches = (expected: CdnResource[]) =>
     Array.isArray(resources) && resources.length === expected.length &&
     new Set(resources.map(resource => resource?.source)).size === expected.length &&
@@ -89,7 +104,7 @@ function verifyPreviousResources(output: string, pkg: Package, resources: CdnRes
     throw new Error(`CDN index integrity error: ${key(pkg.manifest)}`);
   }
   for (const resource of expected) {
-    const relative = cdnPath(pkg.manifest, resource.source);
+    const relative = decodeURIComponent(resource.url);
     let file: string;
     try {file = repositoryPath(output, relative);}
     catch (error) {
@@ -122,14 +137,19 @@ function writeRepository(stage: string, packages: Package[]): RepositoryIndex {
   const index: RepositoryIndex = {apiVersion: 'protopipe.dev/v1', kind: 'ArtifactRepository', entries: Object.create(null)};
   const rows: string[] = [];
   const resourceRows: string[] = [];
+  const publishedResources = new Map<string, string>();
   for (const pkg of packages) {
     (index.entries[pkg.manifest.id] ??= []).push(pkg.entry);
     const file = path.join(stage, pkg.entry.url);
     fs.mkdirSync(path.dirname(file), {recursive: true}); fs.writeFileSync(file, pkg.bytes);
     for (const resource of pkg.entry.resources!) {
-      const target = path.join(stage, cdnPath(pkg.manifest, resource.source));
-      fs.mkdirSync(path.dirname(target), {recursive: true});
-      fs.writeFileSync(target, pkg.files.get(resource.source)!);
+      const owner = `${pkg.manifest.id}/${pkg.manifest.version}/${resource.source}`;
+      const previousOwner = publishedResources.get(resource.url);
+      if (previousOwner && previousOwner !== owner) throw new Error(`CDN resource collision: ${resource.url}`);
+      publishedResources.set(resource.url, owner);
+      const destination = path.join(stage, resourcePath(pkg.manifest, resource.source, resource.kind));
+      fs.mkdirSync(path.dirname(destination), {recursive: true});
+      if (!fs.existsSync(destination)) fs.writeFileSync(destination, pkg.files.get(resource.source)!);
       resourceRows.push(`<tr><td>${escape(pkg.manifest.id)}</td><td>${escape(pkg.manifest.version)}</td><td>${resource.kind}</td><td><a href="${escape(resource.url)}">${escape(resource.source)}</a></td><td><code>${resource.sha256}</code></td></tr>`);
     }
     rows.push(`<tr><td>${escape(pkg.manifest.id)}</td><td>${escape(pkg.manifest.version)}</td><td>${pkg.manifest.level}</td><td><a href="${pkg.entry.url}">Download .tgz</a></td><td><code>${pkg.entry.digest}</code></td></tr>`);

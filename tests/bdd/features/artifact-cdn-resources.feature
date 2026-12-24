@@ -12,8 +12,16 @@ Feature: Publish direct CDN resources alongside component archives
       And only declared CSS, JavaScript and images appear under cdn
       And the repository page has a separate static resources section
 
-  Rule: Versioned URLs preserve resource bytes and relative directory layout
-    Example: Load resources beneath a GitHub Pages project path
+  Rule: New component resources use asset type and full versioned component ID
+    Example: Publish assets for a versioned component
+      Given a versioned component archive declares CSS, JavaScript and nested media
+      When I generate its CDN repository
+      Then CSS and JavaScript use flat component ID filenames
+      And images and media use a component ID directory
+      And every component CDN URL returns its original bytes
+
+  Rule: Retained legacy packages preserve their existing CDN URLs
+    Example: Retain a previously published package layout
       Given a component archive has CSS, JavaScript, images and supporting source files
       When I generate its CDN repository
       Then every CDN URL returns its original bytes beneath a project path
