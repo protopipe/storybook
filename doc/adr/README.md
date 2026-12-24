@@ -34,3 +34,9 @@ with Cucumber.js/TypeScript. Earlier ADRs remain historical records.
 - [0014: Separate CDN root for static resources](0014-expose-static-resources-in-a-separate-cdn-root.md) — versioned direct URLs alongside component archives and retained Pages publication.
 
 - [0015: Compile RFAs to a framework-neutral rendering ABI](0015-compile-rfas-to-a-framework-neutral-rendering-abi.md) — source frameworks remain build-time concerns; component inclusion uses the shared ABI. Supersedes ADR 0009's runtime-embedding decision for the Cockpit compiler.
+
+## Proposed decisions
+
+- [0016: Publish immutable component RFAs independently](0016-publish-immutable-component-rfas.md)
+- [0017: Address CDN resources by asset type and component ID](0017-address-cdn-resources-by-component-id.md)
+- [0018: Provide experiment configuration from Labs](0018-provide-experiment-configuration-from-labs.md)
