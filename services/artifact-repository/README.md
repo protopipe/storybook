@@ -116,12 +116,36 @@ without changing output. Retained versions retain both archive and CDN URLs.
 
 ## Automated GitHub Pages publication
 
-The `Publish artifact repository` workflow on `main` runs the shared
-`artifacts` Compose profile, retains the output on `gh-pages`, then deploys using
-GitHub Pages Actions. It serializes runs and restores prior versions from that
-storage branch before regeneration. Repository Pages must use **GitHub Actions**
-as its build source. `gh-pages` stores generated artifacts; it is not the source
-branch and must be retained for future incremental builds. Local equivalent:
+The `Publish artifact repository` workflow builds snapshots on pushes to source
+branches, including `main`. Each published snapshot uses its commit's short Git
+SHA. The index records its publishing branches in `branches`. Several branches
+can share one snapshot. Existing versions with no branch metadata stay available
+until explicitly removed.
+
+Branch deletion triggers reconciliation with current remote branches. Publish
+runs and a daily schedule also reconcile the index. All snapshots stay available
+while at least one publishing branch exists. The final branch deletion removes
+the archive, its index entry and its CDN files from the deployed tree.
+
+To remove specific old versions, open **Actions → Publish artifact repository →
+Run workflow**. Enter one or more exact `artifact-id/version` pairs from
+`index.yaml`, separated by spaces or commas. For example, use
+`o_trend_v2/v2,p_cockpit_v2/v2`. The default run lists the planned removals in
+the build log. Enable **Apply removals and deploy the new Pages tree** to publish
+the cleanup. Unknown pairs cause the run to fail before any publication.
+Check that live Pages, experiments and retained Labs no longer reference the
+versions being removed. Explicit removal can also remove a snapshot of a live
+branch. A subsequent build of that snapshot can publish it again.
+
+The workflow serializes publication, restores the previous tree from
+`gh-pages` and uploads the rebuilt tree through GitHub Pages Actions.
+Repository Pages must use **GitHub Actions** as its build source. Keep the
+`gh-pages` branch as storage for retained artifacts. Cleanup removes files
+from the live tree. Git history keeps previous trees.
+If the `github-pages` environment restricts deployment branches, allow the
+source branches that should publish snapshots.
+
+To build locally, run:
 
 ```sh
 docker compose --profile artifacts run --rm build-artifacts

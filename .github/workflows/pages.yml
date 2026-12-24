@@ -1,8 +1,20 @@
 name: Publish artifact repository
 on:
   push:
-    branches: [main]
+    branches-ignore: [gh-pages]
+  delete:
+  schedule:
+    - cron: '17 3 * * *'
   workflow_dispatch:
+    inputs:
+      remove_versions:
+        description: 'Exact artifact-id/version pairs from index.yaml, separated by spaces or commas'
+        type: string
+        default: ''
+      apply_cleanup:
+        description: 'Apply removals and deploy the new Pages tree'
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -10,24 +22,41 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
+    if: github.event_name != 'delete' || (github.event.ref_type == 'branch' && github.event.ref != 'gh-pages')
     runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.storage.outputs.deploy }}
     permissions:
       contents: write
       pages: read
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event_name == 'push' && github.sha || github.event.repository.default_branch }}
       - name: Restore retained repository versions
         shell: bash
         run: |
-          if git ls-remote --exit-code --heads origin gh-pages > /dev/null; then
+          build=services/artifact-repository/.build
+          mkdir -p "$build"
+          git ls-remote --heads origin > "$build/remote-heads.tsv"
+          test -s "$build/remote-heads.tsv"
+          if grep -q $'\trefs/heads/gh-pages$' "$build/remote-heads.tsv"; then
             git fetch --no-tags origin gh-pages:refs/remotes/origin/gh-pages
             mkdir -p services/artifact-repository/.build/public
             git archive refs/remotes/origin/gh-pages | tar -x -C services/artifact-repository/.build/public
           fi
       - name: Verify and generate through the shared Compose profile
+        env:
+          PROTOPIPE_BRANCH_REFS: services/artifact-repository/.build/remote-heads.tsv
+          PROTOPIPE_SNAPSHOT_BRANCH: ${{ github.event_name == 'push' && github.ref_name || '' }}
+          PROTOPIPE_REPOSITORY_MAINTENANCE: ${{ github.event_name != 'push' }}
+          PROTOPIPE_REPOSITORY_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && !inputs.apply_cleanup }}
+          PROTOPIPE_REMOVE_VERSIONS: ${{ inputs.remove_versions }}
         run: docker compose --profile artifacts run --rm build-artifacts
       - name: Retain generated versions on gh-pages
+        id: storage
+        if: github.event_name != 'workflow_dispatch' || inputs.apply_cleanup
         shell: bash
         run: |
           storage="$RUNNER_TEMP/artifact-pages-storage"
@@ -45,13 +74,18 @@ jobs:
           if ! git -C "$storage" diff --cached --quiet; then
             git -C "$storage" commit -m "Publish artifact repository for $GITHUB_SHA"
             git -C "$storage" push origin HEAD:gh-pages
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_EVENT_NAME" == push || "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            echo "deploy=true" >> "$GITHUB_OUTPUT"
           fi
       - name: Upload Pages output
+        if: steps.storage.outputs.deploy == 'true'
         uses: actions/upload-pages-artifact@v3
         with:
           path: services/artifact-repository/.build/public
   deploy:
     needs: build
+    if: needs.build.outputs.deploy == 'true'
     runs-on: ubuntu-latest
     permissions:
       pages: write

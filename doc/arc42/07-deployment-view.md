@@ -113,3 +113,12 @@ Verify that a release publishes exactly three archives and that the Page
 renders when its two declared child RFAs are registered. Verify that two
 builds with the same inputs produce identical bytes, and that a subsequent
 release publishes new IDs without changing retained archive bytes.
+
+### Artifact retention
+
+The Pages workflow publishes branch snapshots and reconciles publishers against
+remote branch refs. Snapshot ownership is held in `index.yaml` so identical
+archives can be shared across branches. A manual run can preview or apply
+removal of exact artifact versions. The generator verifies retained input
+and stages one complete Pages tree for every applied operation.
+See [ADR 0019](../adr/0019-track-and-prune-artifact-versions.md).

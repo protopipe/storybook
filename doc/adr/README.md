@@ -40,3 +40,4 @@ with Cucumber.js/TypeScript. Earlier ADRs remain historical records.
 - [0016: Publish immutable component RFAs independently](0016-publish-immutable-component-rfas.md)
 - [0017: Address CDN resources by asset type and component ID](0017-address-cdn-resources-by-component-id.md)
 - [0018: Provide experiment configuration from Labs](0018-provide-experiment-configuration-from-labs.md)
+- [0019: Track and prune published artifact versions](0019-track-and-prune-artifact-versions.md)

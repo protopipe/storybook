@@ -80,3 +80,53 @@ test('generated repository is readable by the host deployment user even with a p
     check(input.output);
   } finally {process.umask(previous);fs.rmSync(input.root, {recursive: true, force: true});}
 });
+
+test('a shared branch snapshot survives until its last publishing branch disappears', t => {
+  const input = setup();
+  t.after(() => fs.rmSync(input.root, {recursive: true, force: true}));
+  generateRepository(input); // Retain an existing untracked version as well.
+  const id = 'o_trend_s0123456789ab';
+  const version = 's0123456789ab';
+  const snapshot = packageArtifact({
+    directory: path.join(input.root, 'source'), output: path.join(input.root, 'packages'), id, version,
+    main: 'main.js', level: 'organism', files: [{path: 'main.js', kind: 'javascript'}], cdnLayout: 'component-id',
+  });
+  fs.writeFileSync(input.config, stringify({apiVersion: 'protopipe.dev/v1', packages: [{archive: snapshot.archive}]}));
+  const liveBranches = new Set(['main', 'feature/one', 'feature/two']);
+  for (const snapshotBranch of ['feature/one', 'feature/two']) {
+    generateRepository({...input, retention: {liveBranches, snapshotBranch}});
+  }
+  const maintain = (branches: string[]) => generateRepository({output: input.output, retention: {liveBranches: new Set(branches)}});
+  const retained = maintain(['main', 'feature/two']);
+  const entry = retained.index.entries[id][0];
+  assert.deepEqual(entry.branches, ['feature/two']);
+  assert.deepEqual(retained.removed, []);
+  const pruned = maintain(['main']);
+  assert.deepEqual(pruned.removed, [`${id}/${version}`]);
+  assert.equal(pruned.index.entries[id], undefined);
+  assert.deepEqual(Object.keys(pruned.index.entries), ['constructor']);
+  for (const url of [entry.url, ...entry.resources!.map(item => item.url)]) {
+    assert.equal(fs.existsSync(path.join(input.output, url)), false);
+  }
+});
+
+test('manual cleanup previews exact versions and rejects unknown selectors without applying changes', t => {
+  const input = setup();
+  t.after(() => fs.rmSync(input.root, {recursive: true, force: true}));
+  const original = generateRepository(input);
+  const [entry] = Object.values(original.index.entries).flat();
+  const archive = path.join(input.output, entry.url);
+  const indexFile = path.join(input.output, 'index.yaml');
+  const before = fs.readFileSync(indexFile);
+  const remove = ['constructor/1.0.0'];
+  const preview = generateRepository({output: input.output, retention: {remove, dryRun: true}});
+  assert.deepEqual(preview.removed, remove);
+  assert.deepEqual(fs.readFileSync(indexFile), before);
+  assert.ok(fs.existsSync(archive));
+  assert.throws(() => generateRepository({output: input.output, retention: {remove: [...remove, 'missing/v1']}}), /Unknown artifact version/);
+  assert.deepEqual(fs.readFileSync(indexFile), before);
+  const applied = generateRepository({output: input.output, retention: {remove}});
+  assert.deepEqual(applied.removed, remove);
+  assert.deepEqual(Object.keys(applied.index.entries), []);
+  assert.equal(fs.existsSync(archive), false);
+});

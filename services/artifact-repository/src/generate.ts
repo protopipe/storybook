@@ -9,12 +9,19 @@ export interface CdnResource {
 export interface RepositoryEntry {
   version: string; kind: 'rfa'; level: ArtifactManifest['level']; main: string;
   url: string; digest: string; size: number; resources?: CdnResource[];
+  branches?: string[];
 }
 export interface RepositoryIndex {
   apiVersion: 'protopipe.dev/v1'; kind: 'ArtifactRepository';
   entries: Record<string, RepositoryEntry[]>;
 }
 interface Package {manifest: ArtifactManifest; bytes: Buffer; files: ReadonlyMap<string, Buffer>; entry: RepositoryEntry}
+interface Retention {
+  snapshotBranch?: string;
+  liveBranches?: ReadonlySet<string>;
+  remove?: readonly string[];
+  dryRun?: boolean;
+}
 const archiveURL = (id: string, version: string) => `packages/${identifier(id)}/${identifier(version)}.tgz`;
 const cdnPath = (manifest: ArtifactManifest, source: string) => `cdn/${manifest.level}/${manifest.id}/${manifest.version}/${safePath(source)}`;
 const componentCdnPath = (kind: CdnResource['kind'], id: string, source: string) => {
@@ -28,6 +35,8 @@ const resourcePath = (manifest: ArtifactManifest, source: string, kind: CdnResou
   ? componentCdnPath(kind, manifest.id, source.replace(/^(?:images|fonts|media)\//, ''))
   : cdnPath(manifest, source);
 const key = (manifest: ArtifactManifest) => `${manifest.id}/${manifest.version}`;
+const isSnapshot = (manifest: ArtifactManifest) => /^s[a-f0-9]{12}$/.test(manifest.version)
+  && manifest.id.endsWith('_' + manifest.version);
 function archiveOnly(manifest: ArtifactManifest, source: string) {
   return source.endsWith('.rfa.js') || (
     manifest.id === 'p_cockpit_v1' &&
@@ -84,6 +93,13 @@ function previousPackages(output: string): Package[] {
       const pkg = readPackage(repositoryPath(output, entry.url));
       if (pkg.manifest.id !== id || pkg.manifest.version !== entry.version || pkg.entry.digest !== entry.digest || pkg.entry.size !== entry.size || seen.has(key(pkg.manifest))) throw new Error(`Existing repository integrity error: ${id}/${entry.version}`);
       verifyPreviousResources(output, pkg, entry.resources);
+      if (entry.branches !== undefined) {
+        if (!isSnapshot(pkg.manifest) || !Array.isArray(entry.branches) || !entry.branches.length ||
+          entry.branches.some(branch => typeof branch !== 'string' || !branch || /\s/.test(branch))) {
+          throw new Error(`Invalid snapshot branches: ${id}/${entry.version}`);
+        }
+        pkg.entry.branches = [...new Set(entry.branches)].sort();
+      }
       seen.add(key(pkg.manifest)); result.push(pkg);
     }
   }
@@ -123,14 +139,39 @@ function configuredPackages(config: string): Package[] {
     return readPackage(path.resolve(path.dirname(config), item.archive));
   });
 }
-function collectPackages(config: string, output: string): Package[] {
-  const packages = new Map<string, Package>();
-  for (const pkg of [...previousPackages(output), ...configuredPackages(config)]) {
-    const existing = packages.get(key(pkg.manifest));
-    if (existing && existing.entry.digest !== pkg.entry.digest) throw new Error(`Artifact version conflict: ${key(pkg.manifest)}`);
-    packages.set(key(pkg.manifest), pkg);
+function collectPackages(config: string | undefined, output: string, retention: Retention) {
+  const packages = new Map(previousPackages(output).map(pkg => [key(pkg.manifest), pkg]));
+  const {snapshotBranch, liveBranches} = retention;
+  if (snapshotBranch && (!liveBranches?.has(snapshotBranch) || /\s/.test(snapshotBranch))) {
+    throw new Error(`Snapshot branch is absent from remote refs: ${snapshotBranch}`);
   }
-  return [...packages.values()].sort((a, b) => key(a.manifest) < key(b.manifest) ? -1 : key(a.manifest) > key(b.manifest) ? 1 : 0);
+  for (const pkg of config ? configuredPackages(config) : []) {
+    const identity = key(pkg.manifest);
+    const existing = packages.get(identity);
+    if (existing && existing.entry.digest !== pkg.entry.digest) throw new Error(`Artifact version conflict: ${identity}`);
+    if (snapshotBranch) {
+      if (!isSnapshot(pkg.manifest)) throw new Error(`Only snapshots may be linked to a branch: ${identity}`);
+      if (!existing || existing.entry.branches) {
+        pkg.entry.branches = [...new Set([...(existing?.entry.branches ?? []), snapshotBranch])].sort();
+      }
+    } else if (existing?.entry.branches) {
+      pkg.entry.branches = existing.entry.branches;
+    }
+    packages.set(identity, pkg);
+  }
+  const removed = new Set(retention.remove);
+  for (const identity of removed) {
+    if (!packages.has(identity)) throw new Error(`Unknown artifact version: ${identity}`);
+  }
+  if (liveBranches) {
+    for (const [identity, pkg] of packages) {
+      if (!pkg.entry.branches) continue;
+      pkg.entry.branches = pkg.entry.branches.filter(branch => liveBranches.has(branch));
+      if (!pkg.entry.branches.length) removed.add(identity);
+    }
+  }
+  for (const identity of removed) packages.delete(identity);
+  return {packages: [...packages.keys()].sort().map(identity => packages.get(identity)!), removed: [...removed].sort()};
 }
 function escape(value: string) { return value.replace(/[&<>"']/g, char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[char]!); }
 function writeRepository(stage: string, packages: Package[]): RepositoryIndex {
@@ -169,9 +210,10 @@ function makePubliclyReadable(directory: string) {
   }
   fs.chmodSync(directory, 0o755);
 }
-export function generateRepository({config, output}: {config: string; output: string}) {
-  config = path.resolve(config); output = path.resolve(output);
-  if (config === output || config.startsWith(output + path.sep)) throw new Error('Configuration must be outside repository output');
+export function generateRepository({config, output, retention = {}}: {config?: string; output: string; retention?: Retention}) {
+  if (config) config = path.resolve(config);
+  output = path.resolve(output);
+  if (config && (config === output || config.startsWith(output + path.sep))) throw new Error('Configuration must be outside repository output');
   fs.mkdirSync(path.dirname(output), {recursive: true});
   const lock = output + '.lock';
   // An exclusive sibling directory serializes writers without altering output.
@@ -179,9 +221,10 @@ export function generateRepository({config, output}: {config: string; output: st
   let stage: string | undefined;
   let backup: string | undefined;
   try {
-    const packages = collectPackages(config, output);
+    const {packages, removed} = collectPackages(config, output, retention);
     stage = fs.mkdtempSync(output + '.stage-');
     const index = writeRepository(stage, packages);
+    if (retention.dryRun) return {output, index, removed};
     makePubliclyReadable(stage);
     if (fs.existsSync(output)) {
       backup = fs.mkdtempSync(output + '.backup-'); fs.rmdirSync(backup);
@@ -190,7 +233,7 @@ export function generateRepository({config, output}: {config: string; output: st
     try { fs.renameSync(stage, output); stage = undefined; }
     catch (error) {if (backup) {fs.renameSync(backup, output); backup = undefined;} throw error;}
     if (backup) {fs.rmSync(backup, {recursive: true, force: true}); backup = undefined;}
-    return {output, index};
+    return {output, index, removed};
   } finally {
     if (stage) fs.rmSync(stage, {recursive: true, force: true});
     fs.rmdirSync(lock);
