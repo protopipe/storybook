@@ -1,6 +1,54 @@
 apiVersion: protopipe.dev/v1
 kind: ArtifactRepository
 entries:
+  o_strategy-card_s132f9a1f7dd4:
+    - version: s132f9a1f7dd4
+      kind: rfa
+      level: organism
+      main: component.rfa.json
+      url: packages/o_strategy-card_s132f9a1f7dd4/s132f9a1f7dd4.tgz
+      digest: 747ae0fd235d79a165bc157c58024b0a03051e872d850ecf17297a44ffd921b7
+      size: 2307
+      resources: []
+      branches:
+        - main
+  o_trend_s132f9a1f7dd4:
+    - version: s132f9a1f7dd4
+      kind: rfa
+      level: organism
+      main: component.rfa.json
+      url: packages/o_trend_s132f9a1f7dd4/s132f9a1f7dd4.tgz
+      digest: faa280f5bd5dc38e2572793a51cac204478ad764af0e368a6b20351a35bed2ea
+      size: 1532
+      resources: []
+      branches:
+        - main
+  p_cockpit_s132f9a1f7dd4:
+    - version: s132f9a1f7dd4
+      kind: rfa
+      level: page
+      main: component.rfa.json
+      url: packages/p_cockpit_s132f9a1f7dd4/s132f9a1f7dd4.tgz
+      digest: c782c117652f3944977de0e5eafebc6ccae4be957e93a7eb843795672214bc49
+      size: 11960
+      resources:
+        - source: css/p_cockpit_s132f9a1f7dd4.css
+          kind: css
+          url: cdn/css/p_cockpit_s132f9a1f7dd4.css
+          sha256: f16c5f3cbdd5c0426116c88e3909c693674b5024c228cd9e18c92c15e342ecfc
+          size: 13572
+        - source: images/protopipe-logo-color-full.svg
+          kind: image
+          url: cdn/images/p_cockpit_s132f9a1f7dd4/protopipe-logo-color-full.svg
+          sha256: f7448c53428b1a35b323abb752d9aece25b36da54657154914e290490db43da6
+          size: 321
+        - source: images/protopipe-logo-color-small.svg
+          kind: image
+          url: cdn/images/p_cockpit_s132f9a1f7dd4/protopipe-logo-color-small.svg
+          sha256: e2ee749614fb07426276009ec7b479ac71a780d05bec3b63c5e6648263baa738
+          size: 1159
+      branches:
+        - main
   p_cockpit_v1:
     - version: 7dfafc75a54e5ca1ef95fcd7a2ef1dd0854243b50328c30cb6b35ddafff237c5
       kind: rfa
