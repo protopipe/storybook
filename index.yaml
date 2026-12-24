@@ -1,6 +1,28 @@
 apiVersion: protopipe.dev/v1
 kind: ArtifactRepository
 entries:
+  a_status-value_s446b2052c2a8:
+    - version: s446b2052c2a8
+      kind: rfa
+      level: atom
+      main: component.rfa.json
+      url: packages/a_status-value_s446b2052c2a8/s446b2052c2a8.tgz
+      digest: 5d0d69a664547d84f2dc05a0f1be3d60cce73d45a52703279ab78518f40e187f
+      size: 1079
+      resources: []
+      branches:
+        - main
+  m_status-row_s446b2052c2a8:
+    - version: s446b2052c2a8
+      kind: rfa
+      level: molecule
+      main: component.rfa.json
+      url: packages/m_status-row_s446b2052c2a8/s446b2052c2a8.tgz
+      digest: 56dd62fab0fd8ec3df8602d241982b095b5368bc3c12b6c05e97eda07cf1c0e3
+      size: 1287
+      resources: []
+      branches:
+        - main
   o_strategy-card_s132f9a1f7dd4:
     - version: s132f9a1f7dd4
       kind: rfa
@@ -12,6 +34,17 @@ entries:
       resources: []
       branches:
         - main
+  o_strategy-card_s446b2052c2a8:
+    - version: s446b2052c2a8
+      kind: rfa
+      level: organism
+      main: component.rfa.json
+      url: packages/o_strategy-card_s446b2052c2a8/s446b2052c2a8.tgz
+      digest: b4229e5ffac3e4b8549453b643df24344b28fc9651458592cd663458261696ed
+      size: 2308
+      resources: []
+      branches:
+        - main
   o_trend_s132f9a1f7dd4:
     - version: s132f9a1f7dd4
       kind: rfa
@@ -20,6 +53,17 @@ entries:
       url: packages/o_trend_s132f9a1f7dd4/s132f9a1f7dd4.tgz
       digest: faa280f5bd5dc38e2572793a51cac204478ad764af0e368a6b20351a35bed2ea
       size: 1532
+      resources: []
+      branches:
+        - main
+  o_trend_s446b2052c2a8:
+    - version: s446b2052c2a8
+      kind: rfa
+      level: organism
+      main: component.rfa.json
+      url: packages/o_trend_s446b2052c2a8/s446b2052c2a8.tgz
+      digest: fdb444d80a95cbdb9d8ad8851f973fc065a079640b99cf52c4cb21eda905decc
+      size: 1530
       resources: []
       branches:
         - main
@@ -45,6 +89,32 @@ entries:
         - source: images/protopipe-logo-color-small.svg
           kind: image
           url: cdn/images/p_cockpit_s132f9a1f7dd4/protopipe-logo-color-small.svg
+          sha256: e2ee749614fb07426276009ec7b479ac71a780d05bec3b63c5e6648263baa738
+          size: 1159
+      branches:
+        - main
+  p_cockpit_s446b2052c2a8:
+    - version: s446b2052c2a8
+      kind: rfa
+      level: page
+      main: component.rfa.json
+      url: packages/p_cockpit_s446b2052c2a8/s446b2052c2a8.tgz
+      digest: f65984566fc623824658b127e02c3ea09f5b317a00c14af96b2e89293a482381
+      size: 11974
+      resources:
+        - source: css/p_cockpit_s446b2052c2a8.css
+          kind: css
+          url: cdn/css/p_cockpit_s446b2052c2a8.css
+          sha256: f16c5f3cbdd5c0426116c88e3909c693674b5024c228cd9e18c92c15e342ecfc
+          size: 13572
+        - source: images/protopipe-logo-color-full.svg
+          kind: image
+          url: cdn/images/p_cockpit_s446b2052c2a8/protopipe-logo-color-full.svg
+          sha256: f7448c53428b1a35b323abb752d9aece25b36da54657154914e290490db43da6
+          size: 321
+        - source: images/protopipe-logo-color-small.svg
+          kind: image
+          url: cdn/images/p_cockpit_s446b2052c2a8/protopipe-logo-color-small.svg
           sha256: e2ee749614fb07426276009ec7b479ac71a780d05bec3b63c5e6648263baa738
           size: 1159
       branches:
