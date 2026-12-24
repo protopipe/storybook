@@ -11,6 +11,14 @@ const source = tree.get('p_cockpit_v1');
 const host = instantiate(tree);
 const render = (context: {data: ReturnType<typeof loadState>}) => host('p_cockpit_v1', context);
 
+test('the page embeds each component stylesheet once', () => {
+  const html = render({ data: loadState('default') });
+  for (const component of ['pages/cockpit', 'molecules/status-row/v1', 'organisms/trend/v1', 'organisms/strategy-card/v1']) {
+    const css = fs.readFileSync(path.join(root, 'src', component, 'index.css'), 'utf8');
+    assert.equal(html.split(css).length, 2, component);
+  }
+});
+
 test('whole-page contexts are distinct, deterministic and do not mutate input', () => {
   const results = ['default', 'market-pressure', 'growth-acceleration'].map(id => {
     const data = loadState(id);

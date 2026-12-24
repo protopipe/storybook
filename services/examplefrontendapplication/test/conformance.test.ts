@@ -5,7 +5,7 @@ import path from 'node:path';
 import vm from 'node:vm';
 import Handlebars from 'handlebars';
 import { createHost, type Render } from '@protopipe/frontend-runtime';
-import { compileCockpitTree, loadState, root } from '../src/build/cockpit.ts';
+import { cockpitTemplate, compileCockpitTree, loadState, root } from '../src/build/cockpit.ts';
 
 const pageId = 'p_cockpit_v1';
 const cardId = 'organisms/strategy-card/v1';
@@ -35,7 +35,7 @@ function legacyReference() {
   for (const category of ['atoms', 'molecules', 'organisms', 'templates'])
     register(path.join(sourceRoot, category));
   // Reconstruct the pre-extraction template, including standalone-line whitespace.
-  const page = fs.readFileSync(path.join(sourceRoot, 'pages/cockpit/index.hbs'), 'utf8');
+  const page = cockpitTemplate();
   return h.compile(page.replace(
     '{{#each direction.health.statusRows}}            {{> "molecules/status-row/v1" .}}',
     '            {{#each direction.health.statusRows}}\n            <div class="status-row"><span>{{label}}</span><strong>{{value}}</strong></div>',

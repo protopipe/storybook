@@ -1,0 +1,57 @@
+.card{
+  padding:18px;cursor:pointer;position:relative;overflow:hidden;
+  transition:.2s transform,.2s border-color,.2s background;
+}
+.card:hover,.card.selected{
+  transform:translateY(-2px);
+  border-color:rgba(247,67,110,.48);
+  background:linear-gradient(180deg,rgba(20,54,48,.96),rgba(8,26,23,.9));
+}
+.card.selected:before{
+  content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:linear-gradient(var(--red0),var(--red3));
+}
+.card-head{display:flex;justify-content:space-between;gap:12px;margin-bottom:14px}
+.title{font-size:18px;font-weight:800}
+.strategy-link{
+  position:relative;display:inline-flex;align-items:center;gap:5px;
+  color:var(--text);text-decoration:none;transition:color .2s ease;
+}
+.strategy-link:after{
+  content:"";position:absolute;left:0;right:0;bottom:-3px;height:1px;
+  background:var(--red3);transform:scaleX(0);transform-origin:left;
+  transition:transform .2s ease;
+}
+.strategy-link:hover,.strategy-link:focus-visible{color:#fff}
+.strategy-link:hover:after,.strategy-link:focus-visible:after{transform:scaleX(1)}
+.strategy-link .link-icon{font-size:13px;color:var(--muted);transition:color .2s ease,transform .2s ease}
+.strategy-link:hover .link-icon,.strategy-link:focus-visible .link-icon{color:var(--red3);transform:translate(1px,-1px)}
+.meta{font-size:12px;color:var(--muted);margin-top:6px}
+.priority{font-size:11px;padding:7px 10px;border-radius:999px;border:1px solid rgba(247,67,110,.36);height:max-content}
+.levers{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0}
+.lever{padding:12px;border:1px solid var(--line-soft);border-radius:16px;background:rgba(255,255,255,.035)}
+.lever b{display:block;font-size:20px;margin-top:4px}
+.lever .sub{display:block;font-size:10px;color:var(--muted);margin-top:4px;white-space:nowrap}
+.clusters{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:14px 0}
+.cluster{border:1px solid var(--line-soft);border-radius:16px;padding:11px;background:rgba(0,0,0,.12)}
+.cluster h4{margin:0 0 5px;font-size:12px}
+.cluster-question{min-height:28px;margin:0 0 8px;color:var(--dim);font-size:9px;line-height:1.35}
+.positive .bar i{left:0;right:auto}
+.negative .bar i{left:auto;right:0}
+.negative .bar i{background:linear-gradient(270deg,var(--red0),var(--red3))}
+.bar-label{margin-top:5px;color:var(--dim);font-size:9px;line-height:1.25}
+.risk-status{margin-top:8px;padding-top:7px;border-top:1px solid var(--line-soft);color:var(--warn);font-size:9px;line-height:1.25}
+.momentum{display:block;width:100%;margin-top:12px}
+.momentum .spark{display:block;width:100%;height:58px}
+.mstate{font-size:12px;color:var(--muted)}
+.kpis{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.kpi{font-size:11px;padding:6px 8px;border-radius:999px;background:rgba(255,255,255,.055);color:#bdd2cc}
+.kpi.pos{border:1px solid rgba(199,239,225,.25)}
+.kpi.neg{border:1px solid rgba(240,146,165,.28)}
+.kpi.ext{border:1px solid rgba(241,201,143,.28)}
+/* Static RFA adaptation: no click handler on cards; only links are actionable. */
+.card{cursor:default}
+@media(max-width:560px){
+ .levers,.clusters{grid-template-columns:1fr}
+ .lever .sub{white-space:normal}
+}

@@ -6,6 +6,7 @@ import Handlebars from 'handlebars';
 export interface CompileOptions {
   sourceRoot: string;
   pageTemplate: string;
+  pageSource?: string;
   dataBinding?: string;
 }
 type Node = {
@@ -30,8 +31,7 @@ type Node = {
 const quote = JSON.stringify;
 
 /** Compile only the deliberately supported template language; no template engine ships. */
-function compile(file: string, binding: string, include: (name: string) => string): string {
-  const text = fs.readFileSync(file, 'utf8');
+function compile(file: string, binding: string, include: (name: string) => string, text = fs.readFileSync(file, 'utf8')): string {
   const fail = (node: Node, reason: string): never => {
     throw new Error(
       `${file}:${node.loc?.start.line ?? 1}:${node.loc?.start.column ?? 0}: Unsupported template syntax: ${reason}`,
@@ -140,7 +140,7 @@ export function compileRfaTree(options: CompileOptions & { id: string; artifactI
       const targetId = artifactId(name);
       visit(targetId, child);
       return targetId;
-    });
+    }, file === options.pageTemplate ? options.pageSource : undefined);
     active.delete(id);
     result.set(id, source);
   }
@@ -148,5 +148,5 @@ export function compileRfaTree(options: CompileOptions & { id: string; artifactI
   return result;
 }
 export function compileRfa(options: CompileOptions): string {
-  return compile(options.pageTemplate, bindingFor(options), name => name);
+  return compile(options.pageTemplate, bindingFor(options), name => name, options.pageSource);
 }

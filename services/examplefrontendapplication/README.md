@@ -194,6 +194,11 @@ prints one `.tgz` path per Page and child RFA under `.build/packages` by default
 `PROTOPIPE_RELEASE_VERSION` to a positive integer for a release. Snapshot builds
 use the first 12 characters of the full Git commit SHA and require a clean worktree.
 Each manifest identifies one RFA and its owned files with SHA-256 checksums.
+Keep component rules in `index.css` beside the component template or TSX file.
+Cockpit layout lives in `src/pages/cockpit/index.css` and shared rules in
+`src/pages/cockpit/shared.css`. Register new stylesheets in `cockpitStyles()`
+in `src/build/cockpit.ts` in cascade order.
+
 The Page keeps its CSS embedded and marks `embeddedStyles: true`; its separately
 published CSS is available to other consumers. Page and child packages are
 published independently and the Page refers to versioned child IDs. CDN paths

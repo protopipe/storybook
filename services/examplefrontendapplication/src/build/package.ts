@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { build, compileCockpitTree, componentIds, root } from './cockpit.ts';
+import { cockpitStyles, compileCockpitTree, componentIds, root } from './cockpit.ts';
 import { packageArtifact, type FileKind } from '@protopipe/frontend-tooling/artifacts';
 
 export function packageCockpit({output = path.join(root, '.build/packages'), releaseVersion, snapshotSha = process.env.PROTOPIPE_GIT_SHA || process.env.GITHUB_SHA || readGitSha()} : {output?: string; releaseVersion?: string; snapshotSha?: string} = {}) {
@@ -30,11 +30,8 @@ export function packageCockpit({output = path.join(root, '.build/packages'), rel
       if (level === 'page') {
         fs.cpSync(path.join(root, 'contracts'), path.join(directory, 'contracts'), {recursive: true});
         files.push({path: 'contracts/cockpit-page.schema.json', kind: 'contract'});
-        const template = fs.readFileSync(path.join(root, 'src/pages/cockpit/index.hbs'), 'utf8');
-        const css = template.match(/<style>([\s\S]*?)<\/style>/)?.[1];
-        if (!css) throw new Error('Cockpit stylesheet is missing');
         fs.mkdirSync(path.join(directory, 'css'), {recursive: true});
-        fs.writeFileSync(path.join(directory, 'css', `${id}.css`), css);
+        fs.writeFileSync(path.join(directory, 'css', `${id}.css`), cockpitStyles());
         files.push({path: `css/${id}.css`, kind: 'css'});
         const imageDirectory = path.join(root, 'src/pages/cockpit/assets');
         fs.cpSync(imageDirectory, path.join(directory, 'images'), {recursive: true});

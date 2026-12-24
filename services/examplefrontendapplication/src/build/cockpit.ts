@@ -46,8 +46,24 @@ export const componentIds = {
   'organisms/trend/v1': 'o_trend_v1',
 } as const;
 const pageId = componentIds['pages/cockpit'];
+const pageTemplate = path.join(root, 'src/pages/cockpit/index.hbs');
+
+export function cockpitStyles() {
+  return [
+    'pages/cockpit/shared.css',
+    'pages/cockpit/index.css',
+    'molecules/status-row/v1/index.css',
+    'organisms/trend/v1/index.css',
+    'organisms/strategy-card/v1/index.css',
+  ].map(file => fs.readFileSync(path.join(root, 'src', file), 'utf8')).join('\n');
+}
+
+export function cockpitTemplate() {
+  return fs.readFileSync(pageTemplate, 'utf8').replace('<!-- cockpit styles -->', () => `<style>\n${cockpitStyles()}</style>`);
+}
+
 export function compileCockpitTree(version?: string) {
-  return compileRfaTree({id: 'pages/cockpit', sourceRoot: path.join(root, 'src'), pageTemplate: path.join(root, 'src/pages/cockpit/index.hbs'), artifactId: sourceId => {
+  return compileRfaTree({id: 'pages/cockpit', sourceRoot: path.join(root, 'src'), pageTemplate, pageSource: cockpitTemplate(), artifactId: sourceId => {
     if (!version) return sourceId === 'pages/cockpit' ? componentIds['pages/cockpit'] : sourceId;
     const baseId = componentIds[sourceId as keyof typeof componentIds];
     return baseId ? baseId.replace(/_v1$/, `_${version}`) : sourceId;
