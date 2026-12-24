@@ -95,3 +95,19 @@ The Pages workflow uses the shared `artifacts` Compose profile and retains prior
 published versions on `gh-pages` before deploying through GitHub Actions. Source
 changes merge into `main`; the storage branch is generated and updated without
 force pushes. CDN metadata and published bytes are verified before regeneration.
+
+## Independent component publication
+
+The design in [ADR 0016](../adr/0016-publish-immutable-component-rfas.md)
+keeps the Page as the delivery boundary and publishes one archive per RFA.
+The Cockpit pipeline builds its Page and both Organisms from one revision.
+The compiler resolves template source names to published IDs while preserving
+include boundaries. Release builds share a pipeline version. Snapshot
+builds record the repository and full commit SHA and use its short form
+in artifact IDs. The repository retains published versions and rejects
+conflicting content for immutable identities.
+
+Verify that a release publishes exactly three archives and that the Page
+renders when its two declared child RFAs are registered. Verify that two
+builds with the same inputs produce identical bytes, and that a subsequent
+release publishes new IDs without changing retained archive bytes.

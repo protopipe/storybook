@@ -1,39 +1,64 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build, root } from './cockpit.ts';
+import { execFileSync } from 'node:child_process';
+import { build, compileCockpitTree, componentIds, root } from './cockpit.ts';
 import { packageArtifact, type FileKind } from '@protopipe/frontend-tooling/artifacts';
 
-export function packageCockpit({output = path.join(root, '.build/packages')} = {}) {
+export function packageCockpit({output = path.join(root, '.build/packages'), releaseVersion, snapshotSha = process.env.PROTOPIPE_GIT_SHA || process.env.GITHUB_SHA || readGitSha()} : {output?: string; releaseVersion?: string; snapshotSha?: string} = {}) {
+  if (releaseVersion === '') releaseVersion = undefined;
+  if (releaseVersion !== undefined && !/^[1-9][0-9]*$/.test(releaseVersion)) throw new Error('Release version must be a positive integer');
+  if (!releaseVersion && !/^[a-f0-9]{40}$/i.test(snapshotSha)) throw new Error('Snapshot version requires a full Git SHA');
   fs.mkdirSync(output, {recursive: true});
-  const directory = fs.mkdtempSync(path.join(output, 'cockpit-'));
-  try {
-    build({output: path.join(directory, 'runtime')});
-    fs.cpSync(path.join(root, 'src'), path.join(directory, 'sources'), {recursive: true});
-    fs.cpSync(path.join(root, 'contracts'), path.join(directory, 'contracts'), {recursive: true});
-    const template = fs.readFileSync(path.join(root, 'src/pages/cockpit/index.hbs'), 'utf8');
-    const css = template.match(/<style>([\s\S]*?)<\/style>/)?.[1];
-    if (!css) throw new Error('Cockpit stylesheet is missing');
-    fs.mkdirSync(path.join(directory, 'css/pages/cockpit'), {recursive: true});
-    fs.writeFileSync(path.join(directory, 'css/pages/cockpit/style.css'), css);
-    const files: Array<{path: string; kind: FileKind}> = [];
-    function collect(relative = '') {
-      for (const entry of fs.readdirSync(path.join(directory, relative), {withFileTypes: true})) {
-        const file = relative ? `${relative}/${entry.name}` : entry.name;
-        if (entry.isDirectory()) collect(file);
-        else {
-          const kind: FileKind = file.endsWith('.css') ? 'css' : file.endsWith('.js') ? 'javascript' : file.endsWith('.ts') ? 'typescript' : file.endsWith('.hbs') ? 'template' : /\.(svg|png|jpg|webp)$/.test(file) ? 'image' : file.includes('contracts/') ? 'contract' : file.includes('/mocks/') || file.includes('/data/') ? 'stubdata' : file.endsWith('.html') ? 'preview' : 'metadata';
-          files.push({path: file, kind});
+  const snapshotId = snapshotSha.slice(0, 12).toLowerCase();
+  const idVersion = releaseVersion ? `v${releaseVersion}` : `s${snapshotId}`;
+  const tree = compileCockpitTree(idVersion);
+  const packages = [];
+  for (const [id, source] of tree) {
+      const directory = fs.mkdtempSync(path.join(output, `${id}-`));
+      const level = id.startsWith('p_') ? 'page' : 'organism';
+      const baseId = id.replace(/_(?:v[0-9]+|s[a-f0-9]{12})$/, '_v1');
+      const sourceId = Object.entries(componentIds).find(([, componentId]) => componentId === baseId)?.[0];
+      if (!sourceId) throw new Error(`No component source is declared for ${id}`);
+      const main = 'component.rfa.json';
+      const versionedId = id;
+      fs.writeFileSync(path.join(directory, main), JSON.stringify({id: versionedId, version: idVersion, source}, null, 2) + '\n');
+      const files: Array<{path: string; kind: FileKind}> = [{path: main, kind: 'metadata'}];
+      const sourceDirectory = path.join(root, 'src', sourceId);
+      if (level === 'page') {
+        fs.cpSync(path.join(root, 'contracts'), path.join(directory, 'contracts'), {recursive: true});
+        files.push({path: 'contracts/cockpit-page.schema.json', kind: 'contract'});
+        const template = fs.readFileSync(path.join(root, 'src/pages/cockpit/index.hbs'), 'utf8');
+        const css = template.match(/<style>([\s\S]*?)<\/style>/)?.[1];
+        if (!css) throw new Error('Cockpit stylesheet is missing');
+        fs.mkdirSync(path.join(directory, 'css'), {recursive: true});
+        fs.writeFileSync(path.join(directory, 'css', `${id}.css`), css);
+        files.push({path: `css/${id}.css`, kind: 'css'});
+        const imageDirectory = path.join(root, 'src/pages/cockpit/assets');
+        fs.cpSync(imageDirectory, path.join(directory, 'images'), {recursive: true});
+        for (const asset of fs.readdirSync(imageDirectory)) files.push({path: `images/${asset}`, kind: 'image'});
+      } else {
+        for (const childFile of fs.readdirSync(sourceDirectory)) {
+          const sourceFile = path.join(sourceDirectory, childFile);
+          if (fs.statSync(sourceFile).isFile() && childFile.endsWith('.hbs')) {
+            fs.copyFileSync(sourceFile, path.join(directory, childFile));
+            files.push({path: childFile, kind: 'template'});
+          }
         }
       }
-    }
-    collect();
-    return packageArtifact({directory, output, id: 'p_cockpit_v1', level: 'page', main: 'runtime/cockpit/cockpit.rfa.json', embeddedStyles: true, files});
-  } catch (error) {
-    fs.rmSync(directory, {recursive: true, force: true});
-    throw error;
+      const provenancePath = 'provenance.json';
+      fs.writeFileSync(path.join(directory, provenancePath), JSON.stringify({repository: 'protopipe/storybook', commit: snapshotSha.toLowerCase()}, null, 2) + '\n');
+      files.push({path: provenancePath, kind: 'metadata'});
+      packages.push(packageArtifact({directory, output, id: versionedId, version: idVersion, level, main, embeddedStyles: level === 'page', files}));
   }
+  return {...packages.find(item => item.manifest.level === 'page')!, packages};
+}
+function readGitSha() {
+  const sha = execFileSync('git', ['rev-parse', 'HEAD'], {cwd: root, encoding: 'utf8'}).trim();
+  if (execFileSync('git', ['status', '--porcelain'], {cwd: root, encoding: 'utf8'}).trim()) throw new Error('Snapshot builds require a clean Git worktree');
+  return sha;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  console.log(packageCockpit({output: process.argv[2] ? path.resolve(process.argv[2]) : undefined}).archive);
+  const result = packageCockpit({output: process.argv[2] ? path.resolve(process.argv[2]) : undefined});
+  for (const artifact of result.packages) console.log(artifact.archive);
 }

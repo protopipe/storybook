@@ -38,9 +38,18 @@ export function loadState(id: string): CockpitData {
   return validateData(id === 'default' ? base : merge(base, readJson(path.join(directory, `${id}.json`))) as unknown as CockpitData);
 }
 
-const pageId = 'p_cockpit_v1';
-export function compileCockpitTree() {
-  return compileRfaTree({id: pageId, sourceRoot: path.join(root, 'src'), pageTemplate: path.join(root, 'src/pages/cockpit/index.hbs')});
+export const componentIds = {
+  'pages/cockpit': 'p_cockpit_v1',
+  'organisms/strategy-card/v1': 'o_strategy-card_v1',
+  'organisms/trend/v1': 'o_trend_v1',
+} as const;
+const pageId = componentIds['pages/cockpit'];
+export function compileCockpitTree(version?: string) {
+  return compileRfaTree({id: 'pages/cockpit', sourceRoot: path.join(root, 'src'), pageTemplate: path.join(root, 'src/pages/cockpit/index.hbs'), artifactId: sourceId => {
+    if (!version) return sourceId === 'pages/cockpit' ? componentIds['pages/cockpit'] : sourceId;
+    const baseId = componentIds[sourceId as keyof typeof componentIds];
+    return baseId ? baseId.replace(/_v1$/, `_${version}`) : sourceId;
+  }});
 }
 
 export function instantiate(tree: Map<string, string>) {

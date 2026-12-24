@@ -29,7 +29,7 @@ type Node = {
 const quote = JSON.stringify;
 
 /** Compile only the deliberately supported template language; no template engine ships. */
-function compile(file: string, binding: string, include: (name: string) => void): string {
+function compile(file: string, binding: string, include: (name: string) => string): string {
   const ast = Handlebars.parse(fs.readFileSync(file, 'utf8')) as unknown as Node;
   const fail = (node: Node, reason: string): never => {
     throw new Error(
@@ -67,12 +67,12 @@ function compile(file: string, binding: string, include: (name: string) => void)
           )
             return fail(node, 'include must have a static quoted name and optional context');
           const name = String(node.name.value);
-          include(name);
+          const targetId = include(name);
           const selected = node.params?.[0] ? value(node.params[0], data, index) : data;
           // An inherited @index is available for display, but only a local loop
           // creates an indexed inclusion in this component's namespace.
           const instance = loopDepth ? index : 'undefined';
-          return `{const rendered=partials.include(${quote(name)},{...context,${quote(binding)}:${selected},rfaIndex:${index}},${instance});out+=indent(str(rendered),${quote(node.indent ?? '')});}`;
+          return `{const rendered=partials.include(${quote(targetId)},{...context,${quote(binding)}:${selected},rfaIndex:${index}},${instance});out+=indent(str(rendered),${quote(node.indent ?? '')});}`;
         }
         if (node.type === 'BlockStatement') {
           if (node.params?.length !== 1 || node.hash?.pairs.length || node.program?.blockParams?.length)
@@ -104,13 +104,18 @@ function bindingFor(options: CompileOptions): string {
     throw new Error('Invalid context data binding');
   return binding;
 }
-export function compileRfaTree(options: CompileOptions & { id: string }): Map<string, string> {
+export function compileRfaTree(options: CompileOptions & { id: string; artifactId?: (sourceId: string) => string }): Map<string, string> {
   if (!options.id) throw new Error('Root artifact id is required');
   const binding = bindingFor(options);
   const result = new Map<string, string>();
   const active = new Set<string>();
+  const sourcesByArtifactId = new Map<string, string>();
   const root = path.resolve(options.sourceRoot);
+  const artifactId = options.artifactId ?? ((sourceId: string) => sourceId);
   function visit(id: string, file: string) {
+    const previousSource = sourcesByArtifactId.get(id);
+    if (previousSource && previousSource !== file) throw new Error(`Artifact ID collision: ${id}`);
+    sourcesByArtifactId.set(id, file);
     if (active.has(id)) throw new Error(`Cyclic template dependency: ${id}`);
     if (result.has(id)) return;
     active.add(id);
@@ -127,14 +132,16 @@ export function compileRfaTree(options: CompileOptions & { id: string }): Map<st
       if (!fs.existsSync(child)) throw new Error(`Missing partial: ${name}`);
       if (!fs.realpathSync(child).startsWith(fs.realpathSync(root) + path.sep))
         throw new Error(`Unsafe partial path: ${name}`);
-      visit(name, child);
+      const targetId = artifactId(name);
+      visit(targetId, child);
+      return targetId;
     });
     active.delete(id);
     result.set(id, source);
   }
-  visit(options.id, options.pageTemplate);
+  visit(artifactId(options.id), options.pageTemplate);
   return result;
 }
 export function compileRfa(options: CompileOptions): string {
-  return compile(options.pageTemplate, bindingFor(options), () => {});
+  return compile(options.pageTemplate, bindingFor(options), name => name);
 }

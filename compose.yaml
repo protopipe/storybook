@@ -116,6 +116,8 @@ services:
     - frontend-npm-cache:/npm-cache
     environment:
       npm_config_cache: /npm-cache
+      PROTOPIPE_GIT_SHA: ${GITHUB_SHA:-}
+      PROTOPIPE_RELEASE_VERSION: ${PROTOPIPE_RELEASE_VERSION:-}
     command:
     - sh
     - -ec
