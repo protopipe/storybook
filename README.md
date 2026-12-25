@@ -55,7 +55,7 @@ volume. This environment has not executed the container profiles.
 | `doc/arc42/`, `doc/adr/` | Architecture responsibilities and decisions |
 
 The root npm workspace and lockfile are authoritative. Discovery reads published
-`catalog.manifest.json` files, not component source code. Static package/repository generation is available; external publication, registry installation and an IFA runtime remain future work.
+`catalog.manifest.json` files, not component source code. Static package/repository generation is available; npm tarballs are available for the frontend libraries. Component registry installation and an IFA runtime remain future work.
 
 See [Storybook service](services/storybook/README.md),
 [tooling](services/frontend-tooling/README.md),
@@ -86,3 +86,42 @@ Pages-ready repository in `services/artifact-repository/.build/public`.
 The generated YAML index supports multiple IDs and immutable versions.
 See [repository configuration and publication](services/artifact-repository/README.md).
 These commands generate local files and do not publish to GitHub.
+
+## Distribute the frontend libraries
+
+Run `npm ci` and `npm run pack:frontend` to build npm tarballs in
+`.build/npm/`. The tarballs contain ESM entry points and TypeScript declarations
+for the compiler, artifact packager and runtime, including the React and browser
+adapters. Install those tarballs in an independent project to test a release
+before publication.
+
+The public package names are `@protopipeio/frontend-tooling` and
+`@protopipeio/frontend-runtime`. The **Stage frontend packages** GitHub Actions
+workflow builds and tests both packages, then stages the tarballs using the
+organization secret `NPMJS`. Make the secret available to this repository.
+
+Run the workflow from `main` or push a tag such as `npm-stage-v0.1.0`
+on the intended release commit. The tag version must match both packages.
+After a successful run, use the staging IDs in the Actions run summary to
+review and approve each package with `npm stage approve <stage-id>` from an
+authorized account with 2FA.
+
+Existing consumers can keep their `@protopipe/frontend-*` imports by declaring
+npm aliases for the released packages:
+
+```json
+{
+  "dependencies": {
+    "@protopipe/frontend-runtime": "npm:@protopipeio/frontend-runtime@0.1.0"
+  },
+  "devDependencies": {
+    "@protopipe/frontend-tooling": "npm:@protopipeio/frontend-tooling@0.1.0"
+  }
+}
+```
+
+Build the development Storybook container with
+`podman build -f services/storybook/Containerfile -t protopipe-storybook .`.
+Mount a trusted application's build directory and point `STORYBOOK_SOURCES`
+at that mount to preview its catalog. Use a writable volume at `/data` to
+persist authored stories and labs across container replacement.

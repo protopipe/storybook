@@ -19,7 +19,8 @@ export function compileTsx(file: string, text: string, binding: string, include:
   if (hasImport) {
     const clause = first.importClause;
     const imports = clause?.namedBindings;
-    if (!ts.isStringLiteral(first.moduleSpecifier) || first.moduleSpecifier.text !== '@protopipe/frontend-runtime/react'
+    const runtimeModules = ['@protopipeio/frontend-runtime/react', '@protopipe/frontend-runtime/react'];
+    if (!ts.isStringLiteral(first.moduleSpecifier) || !runtimeModules.includes(first.moduleSpecifier.text)
       || clause?.name || clause?.isTypeOnly || !imports || !ts.isNamedImports(imports)
       || imports.elements.length !== 1 || imports.elements[0].getText() !== 'Rfa')
       return fail(first, 'expected the named Rfa import');

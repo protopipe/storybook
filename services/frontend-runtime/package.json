@@ -9,7 +9,7 @@
     "./react": "./src/react.ts"
   },
   "dependencies": {
-    "typescript": "*"
+    "typescript": "5.9.3"
   },
   "peerDependencies": {
     "react": ">=19"

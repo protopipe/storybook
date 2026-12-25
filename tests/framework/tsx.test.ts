@@ -18,8 +18,8 @@ function fixture(t: TestContext) {
   write('leaf/index.hbs', '<strong>{{name}}</strong>');
   return {
     write,
-    compile(body: string) {
-      write('row/index.tsx', `import { Rfa } from '@protopipe/frontend-runtime/react';
+    compile(body: string, runtime = '@protopipe/frontend-runtime/react') {
+      write('row/index.tsx', `import { Rfa } from '${runtime}';
         export default function Row({ data }) { return ${body}; }`);
       return compileRfaTree({ sourceRoot, pageTemplate: path.join(sourceRoot, 'page.hbs'), id: 'page', dataBinding: 'model' });
     },
@@ -29,7 +29,9 @@ function fixture(t: TestContext) {
 const row = '<div className="row">{data.title}<Rfa id="leaf" data={data.child} /></div>';
 
 test('mixed sources compile children first and preserve bindings, indices and namespaces', t => {
-  const tree = fixture(t).compile(row);
+  const { compile } = fixture(t);
+  const tree = compile(row);
+  assert.deepEqual(compile(row, '@protopipeio/frontend-runtime/react'), tree);
   assert.deepEqual([...tree.keys()], ['leaf', 'row', 'page']);
   assert.doesNotMatch(tree.get('row')!, /react|jsx|require\(|import /i);
   const registry = new Map([...tree].map(([id, code]) => [id, vm.runInNewContext(code)]));

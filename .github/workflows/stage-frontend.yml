@@ -1,0 +1,73 @@
+name: Stage frontend packages
+
+on:
+  push:
+    tags: ['npm-stage-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.repository == 'protopipe/storybook' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/npm-stage-v'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm test
+      - run: npm run pack:frontend
+      - name: Verify versions match the release tag
+        if: github.ref_type == 'tag'
+        run: |
+          version="${GITHUB_REF_NAME#npm-stage-v}"
+          for package in frontend-tooling frontend-runtime; do
+            test -f ".build/npm/protopipeio-${package}-${version}.tgz"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-npm-tarballs
+          path: .build/npm/protopipeio-*.tgz
+          if-no-files-found: error
+
+  stage:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        package: [frontend-tooling, frontend-runtime]
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          registry-url: 'https://registry.npmjs.org'
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-npm-tarballs
+          path: packages
+      - name: Stage on npm
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPMJS }}
+          PACKAGE_NAME: ${{ matrix.package }}
+        shell: bash
+        run: |
+          if [[ -z "$NODE_AUTH_TOKEN" ]]; then
+            echo "::error::The NPMJS organization secret must be available to this repository."
+            exit 1
+          fi
+          shopt -s nullglob
+          tarballs=(packages/protopipeio-"${PACKAGE_NAME}"-*.tgz)
+          if [[ ${#tarballs[@]} -ne 1 ]]; then
+            echo "::error::Expected exactly one npm tarball for $PACKAGE_NAME."
+            exit 1
+          fi
+          npm stage publish "${tarballs[0]}" --access public | tee -a "$GITHUB_STEP_SUMMARY"

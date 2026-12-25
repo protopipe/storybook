@@ -1,0 +1,8 @@
+FROM node:24-bookworm
+WORKDIR /workspace
+COPY --chown=node:node . .
+RUN npm ci && npm run build && mkdir -p /data && chown node:node /data
+ENV HOST=0.0.0.0 STORYBOOK_DATA_DIR=/data
+USER node
+EXPOSE 3000
+CMD ["npm", "start"]
