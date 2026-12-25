@@ -29,6 +29,7 @@ jobs:
         if: github.ref_type == 'tag'
         run: |
           version="${GITHUB_REF_NAME#npm-stage-v}"
+          version="${version%%-attempt.*}"
           for package in frontend-tooling frontend-runtime; do
             test -f ".build/npm/protopipeio-${package}-${version}.tgz"
           done
@@ -70,4 +71,4 @@ jobs:
             echo "::error::Expected exactly one npm tarball for $PACKAGE_NAME."
             exit 1
           fi
-          npm stage publish "${tarballs[0]}" --access public | tee -a "$GITHUB_STEP_SUMMARY"
+          npm stage publish "./${tarballs[0]}" --access public | tee -a "$GITHUB_STEP_SUMMARY"
