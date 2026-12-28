@@ -85,10 +85,11 @@ has been adopted.
 
 ## 8.4 Scenarios and backend contract candidates
 
-A scenario declares initial data/state, action/event sequence, expected outgoing
-events, simulated incoming responses and resulting UI. Component scenarios may
-be reused on organism/page level, where additional cross-component relationships
-are asserted. Asynchronous pending, rejection and failure paths are explicit.
+In the target model, a scenario names one situation and supplies its state and
+test data. Organisms and Pages can reuse child scenarios. A story connects
+scenarios through actions and events, with expected outgoing events and
+simulated incoming responses where relevant. Pending, rejection and failure
+paths can each refer to named scenarios.
 
 For example: add-product action → interaction event → pending UI → correlated
 mock backend confirmation → cart contents, count and total update consistently.
@@ -200,3 +201,18 @@ for a status-row Molecule between the Handlebars Page and status-value Atom.
 The compiler preserves both includes. Only the Page loop supplies an index.
 The native React preview uses an optional context provider and an inline span.
 The deployed RFAs execute without React or Handlebars.
+
+## 8.9 Design contract ownership and validation
+
+Target architecture from [ADR 0020](../adr/0020-declare-design-contracts-for-component-composition.md). Components own their versioned design
+contracts. Publishers resolve static references before publication. Integration
+builds resolve rendered targets inside each applicable instance and keep
+inherited checks active through every composition level. Required targets
+must resolve with their declared cardinality. A valid requirement outside the
+selected contexts is reported as untested.
+
+A design-only component may publish reusable rulesets without producing a
+render. A comparison variant may cite a design and declare explicit deviations.
+Experiment substitution uses the selected artifact's contract and preserves
+the rest of the composition's guarantees. See
+[Noesis M-020](https://github.com/protopipe/noesis/blob/main/doc/07_mechanics/approved/M-020_no-experiment_without_stable-invariants.md).

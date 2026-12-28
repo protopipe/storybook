@@ -122,18 +122,20 @@ Success indicators:
 
 ### QG-2: Explicit Context
 
-Contexts should be stable, named, versionable, and reusable. Mock data belongs
-to contexts instead of being hidden inside ad hoc stories.
+Usage contexts describe how the interface is used, including viewports and
+tags. They should be named, versionable and reusable. A scenario owns the test
+data for its named situation, so the same data can be used across contexts.
+Stories connect scenarios through actions and events. See [ADR 0020](../adr/0020-declare-design-contracts-for-component-composition.md).
 
 Success indicators:
 
 - Components can be rendered with multiple named contexts.
-- Edge cases and variants are represented as explicit contexts.
+- Edge cases are represented as named scenarios with explicit inputs.
 - AI tools can inspect context artifacts without hidden assumptions.
 
 ### QG-3: Contract Shift Left
 
-Validated frontend contexts and stories should make backend expectations
+Validated frontend scenarios and stories should make backend expectations
 visible before backend implementation starts.
 
 Success indicators:
@@ -146,8 +148,9 @@ Success indicators:
 
 ### QG-4: Preserved Visual Constraints
 
-Visual constraints defined by lower-level components should remain valid when
-those components are composed into higher-level components, pages, or stories.
+Applicable design guarantees remain binding at every level of composition.
+Integration builds should check each rendered instance in the scenarios and
+usage contexts selected by the composition. See [ADR 0020](../adr/0020-declare-design-contracts-for-component-composition.md).
 
 Success indicators:
 

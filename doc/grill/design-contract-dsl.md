@@ -1,6 +1,6 @@
 # Design Contract DSL
 
-Discovery is open. Scope is discovery and design only. No delivery or publication.
+Discovery decisions through round 18.12 are recorded. Architecture consolidation is in review.
 
 - Proposed story — As a component author, I want to describe design guarantees in domain language so that every composition can verify them consistently across rendering technologies.
 - Branch — `feature/design-contract-dsl`, BASE_REF `origin/main`, BASE_SHA `be840efa8d2ad43392fa496d28ee5efa31b44472`.
@@ -463,6 +463,14 @@ Under M-020, an experiment changes the selected artifact through explicit substi
 
 ## Design handoff
 
-Prepare a separate ADR and reconcile arc42 chapters 1, 4, 8 and 10 with the agreed terms. Review [ADR 0010](../adr/0010-use-playwright-for-browser-and-visual-contract-tests.md), [quality requirements](../arc42/10-quality-requirements.md) and the linked Noesis constraints. Agree on measurable quality targets and verification before implementation. No ADR, arc42 change, design approval, step definitions or runtime changes have been made in this session.
+[ADR 0020](../adr/0020-declare-design-contracts-for-component-composition.md) records the proposed decision. arc42 chapters 1, 4, 8 and 10
+describe the target terminology, build boundaries and verification. The Noesis
+glossary consolidation defines the shared vocabulary. M-020 remains the
+governing mechanic.
+
+For “Inherited Component Invariants”, carry forward artifact ownership,
+transitive preservation across all invariant kinds, validation by invariant kind
+and explicit experimental substitution. The parent session record was not
+found in this repository. The handoff is recorded here.
 
 At the round 18.12 checkpoint, the repository-pinned Cucumber Gherkin parser parsed and compiled the draft into 72 examples under 35 rules. Each rule has examples. No binding check, behavioral test or browser test has run.

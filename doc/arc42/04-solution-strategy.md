@@ -17,10 +17,12 @@ CI. Exact tools, artifact metadata schema and packaging are not selected yet.
 
 ## 4.2 Static stories with compatible runtime semantics
 
-Storybook publishes static HTML plus a JavaScript story runtime. A scenario
-maps initial data, user actions, expected outgoing events, simulated provider
-reactions and expected UI states. The same component can run against story
-mocks or real transport through adapters; templates do not branch on Lab names.
+The current Storybook stores stories as ordered selections of pre-rendered
+states. In the target model, a scenario names one situation and owns its test
+data. A story links scenarios with actions and events, including simulated
+provider reactions. A render is the concrete output of a scenario in a usage
+context. The same component can run against story mocks or real transport
+through adapters. See [ADR 0020](../adr/0020-declare-design-contracts-for-component-composition.md).
 
 A story action may navigate to another generated HTML state, or deliver a
 simulated event to IFAs on the current page. HTML navigation is a valid review
@@ -36,19 +38,18 @@ used for previews. An always-running Composer is not required on static hosts.
 See [RFAs and framework modules](../rfas-and-framework-modules.md) for Page-only
 publication, cross-team reuse and current include validation.
 
-Components bring named test states and scenarios tested on their own level.
-Organisms and pages may select existing child states or define their own,
-then express relationships as larger scenarios and contract candidates.
+A parent scenario can select a different scenario for each child instance.
+The composition supplies their shared usage context. Cross-component
+transitions belong to the enclosing story. In the target integration build,
+applicable design checks run for every rendered instance, including
+descendants of intermediate components without a design contract.
 
 A backend event may update several IFAs: for example, a confirmed cart change
-updates cart content, item count and total. The higher-level scenario checks
-that relationship without direct component calls or shared mutable state.
+updates cart content, item count and total. A story can exercise the transition
+and the resulting scenario can show all three values together.
 
-Scenario authors are responsible for coherent starting states and transitions.
-No automatic general consistency solver is required initially. Asynchronous
-intermediate states must be explicit and resolve as described by the scenario.
-Tick scheduling, pseudo-transactions and a shared virtual DOM are deferred ideas,
-not required runtime guarantees.
+Scenario authors define coherent states. Story authors specify transitions and
+any intermediate scenarios required to review pending or failure states.
 
 ## 4.4 Lab semantics
 
