@@ -21,7 +21,7 @@ Round 7.3 decision from the requester. Each adopting organization decides who ca
 
 ### Contract scope and language
 
-Components may declare immutable invariants. Parents inherit them transitively. The build checks each rendered instance in the states and viewports chosen by the composition. Each assertion stays within its component scope.
+Components explicitly define stable invariants. Design contracts are optional. Parents inherit applicable design checks transitively. The build checks each rendered instance in the states and viewports chosen by the composition. Each assertion stays within its component scope.
 
 Prefer one primary object per file, nested RSpec-like descriptions and compact domain terms. Draw on Galen experience. Keep Cucumber at the acceptance level. Exclude CSS-like syntax, loops, arbitrary code and side effects. CSS annotations could supply optional references. Translation layers should isolate technology choices.
 
@@ -60,7 +60,7 @@ The requester confirmed natural singular and plural agreement and complex rulese
 
 The requester suggested representing object contracts internally as rulesets during composition. Candidate design: use a common rule representation and preserve the original declaration and instance scope. When a grid renders two cards, each card's contract binds automatically to that card. A title in the first card cannot satisfy the second card's title requirement.
 
-The requester wants object designs to be reusable as comparison references for experiments. Use `Design of` for an object, `is similar to` for comparison and `except` for explicit deviations. Keep `follows` for rulesets. Publication and visibility defaults remain open.
+The requester wants object designs to be reusable as comparison references for experiments. Use `Design of` for an object, `is similar to` for comparison and `except` for explicit deviations. Keep `follows` for rulesets. Round 17.2 resolves design and ruleset visibility.
 
 ## Round 6 discovery
 
@@ -139,7 +139,7 @@ For an unqualified exception in `is similar to`, identical requirements in the s
 
 ### Round 8.1 decision from the requester
 
-The build rejects an ineffective source-specific exception during contract resolution, before rendering. If the variant lowers only the `Touch Target` minimum from 44 px to 30 px while `Accessibility` still requires 44 px, the effective minimum stays at 44 px. Even a button that would render at 48 px cannot make this contract valid. The syntax for selecting a source remains open.
+The build rejects an ineffective source-specific exception during contract resolution, before rendering. If the variant lowers only the `Touch Target` minimum from 44 px to 30 px while `Accessibility` still requires 44 px, the effective minimum stays at 44 px. Even a button that would render at 48 px cannot make this contract valid. Round 18.10 defines the source syntax.
 
 ### Round 8.2 decision from the requester
 
@@ -203,7 +203,7 @@ Design of "StrategyGrid"
           height 40px
 ```
 
-Given visual rows [A, B, C] and [D, E] in left-to-right reading order, the proposed width check targets A and D, and the height check targets A, B and C. A group exists only within its grouping block. Confirm selection scope, ordering and how to handle ambiguous layouts. In particular, grouping by identical top coordinates could hide a misaligned card from an alignment check.
+Given visual rows [A, B, C] and [D, E] in left-to-right reading order, the proposed width check targets A and D, and the height check targets A, B and C. A group exists only within its grouping block. Round 16.1 confirms selection within rows and visual reading order. Round 16.3 covers ambiguous row membership. In particular, grouping by identical top coordinates could hide a misaligned card from an alignment check.
 
 ### Round 11 decisions from the requester
 
@@ -303,7 +303,7 @@ Keep `visible` and `in viewport` separate. A position outside the current viewpo
 
 Use `at` for a declarative scroll reference. Tests should strengthen the design. Start with few high-value checks and turn regressions discovered late into focused integration checks. See the [purchase button example](../design-contracts-getting-started.md#turn-a-late-regression-into-an-earlier-check).
 
-The [current deep links](../../services/storybook/README.md) identify a Story or Lab revision. Open question: should the check observe the actual landing position of a deep link even when a sticky header obscures the target?
+The [current deep links](../../services/storybook/README.md) identify a Story or Lab revision. Round 15.2 resolves how to check the landing position.
 
 ### Round 14.4 decision from the requester
 
@@ -315,14 +315,6 @@ Report the failed assertion in one sentence and provide a reproducible Storybook
 
 Future integration only. Storybook cannot yet replay a failed design check. The requester wants CI/CD links to support a configurable Storybook address. One proposal is to configure the Storybook base URL for report links separately from the test server address. Local runs can use localhost. CI links use the configured Storybook deployment, including its path prefix. Both links must identify the same retained revision, scenario, context, scroll target and instance. Changing the base URL alone cannot make a local revision available on another server.
 
-### Further proposals for discussion
-
-Record the fold at the bottom of the initial viewport before any test movement. Classify elements by their initial bounds. An element crossing the fold is neither fully above nor fully below it. A button initially below the fold can be in the current viewport after scrolling without changing its initial classification.
-
-Keep assertions observational. A story runner could scroll to a target or jump directly to it and expose the resulting view for checks. Alternatively, a contract could request isolated views prepared by the runner. Checking a sticky CTA before and after a jump provides no evidence about intermediate positions.
-
-A transparent overlay can leave the button visible while intercepting pointer input. Proposed scope rule: evaluate whether the button can receive input in the composition without exposing external elements to the contract. A successful hit test cannot establish that the checkout handler works.
-
 ## Discovery checkpoint after round 14
 
 The requester confirmed the core behavior across 14 topic rounds. The [acceptance draft](../features/design-contract-dsl.md) traces eight rules to their rounds. Its examples are review material. The three Amigos found no blockers for the first two examples. Their review also identified missing preconditions in the comparison examples. Those now state which rulesets apply to the same object under identical conditions.
@@ -331,15 +323,146 @@ The requester confirmed the core behavior across 14 topic rounds. The [acceptanc
 
 Start with the first rule in the draft. A Page inherits each rendered grandchild's checks even when the intermediate grid has no contract. A parent can add stricter checks or inspect a child through an explicit scope. It cannot disable or weaken a child's checks. Template exceptions belong to a separate variant. The composition selects usage contexts and scenarios, each instance resolves its own scenario, and an out-of-scope tag leaves a valid requirement untested. These are the handoff points for the parent session. Its record has not been located or updated.
 
+### Round 15.1 decision from the requester
+
+Scope limits which objects a contract can address. It can observe how the composition affects its own objects. External objects remain inaccessible to the contract and absent from diagnostics.
+
+Use `enabled` and `disabled` for the control's activation state. `clickable` requires an enabled control that can receive pointer input in the composition. A transparent overlay intercepting all input can leave the button visible and enabled while breaking clickability. Check this without clicking or invoking a handler. The assertion makes no guarantee about checkout logic.
+
+### Round 15.2 decision from the requester
+
+Assertions observe the prepared state without changing it. With `at`, the runner prepares the actual landing position. Without `at`, checks use the current position. Neither case permits corrective scrolling. All assertions for that view observe the same position.
+
+A required `clickable` check fails the build when a sticky header intercepts input over the entire button after a jump. It also fails when the button is entirely outside the viewport, even if ordinary scrolling would reveal it. In the latter case `visible` can still pass.
+
+### Round 15.3 decision from the requester
+
+At the observed position, `clickable` requires pointer input to reach the enabled control across its entire intended interaction area. Blocking even part of that area fails the build, including when the center remains accessible. Minimum touch target size is a separate open question.
+
+### Round 15.4 decision from the requester
+
+`visible` and `fully visible` are synonyms. Both require full visibility. Use `partially visible` when some but less than all of the object is shown, as with a preview of the next product in a carousel. Clipping by the carousel counts. The position of the viewport alone does not change these results.
+
+### Round 15.5 decision from the requester
+
+`in viewport` and `fully in viewport` both require the entire object to be inside the current viewport. `partially in viewport` requires some but less than all of the object to be inside. `outside viewport` requires the whole object to be outside.
+
+The fold is the bottom edge of the initial viewport for the rendered scenario and context. Classify the object's initial bounds before any test movement. Use `above the fold` or `below the fold` for objects entirely on one side and `across the fold` for objects spanning both sides. Scrolling or jumping changes the current view and preserves the initial classification.
+
+### Round 15.6 decision from the requester
+
+Use `at top`, `at bottom` and `at "object"` for explicit scroll positions. Checks without `at` still observe the current view. The DSL has no keyword for continuous or range checks and never samples intermediate positions implicitly. This keeps the number of requested views independent of page length. Passing checks at both ends gives no guarantee between them. Teams can exercise scrolling in independent framework tests.
+
+### Round 16.1 decision from the requester
+
+Within `all "card" grouped by row`, select `first "card"` and `last "card"` separately in every visual row. Follow the reading direction of the rendered group independently of document order. In horizontal layouts the first card is the leftmost for LTR and the rightmost for RTL. The last card is at the opposite end.
+
+### Round 16.2 decision from the requester
+
+Resolve the selected cards within the current scope before grouping. Two adjacent instances of StrategyGrid each run their own contract over their own cards. Both instances are checked even when their rows share vertical coordinates.
+
+Use sufficient vertical overlap to group cards by row. Requiring identical top edges would hide alignment defects. A shifted card can remain in the row and fail `aligned top`. Round 16.3 addresses membership when a card spans two rows.
+
+### Round 16.3 decision from the requester
+
+Within a single `grouped by row` block, each selected object must belong to exactly one row. If a card spans two rows and cannot be assigned uniquely, grouping fails the build before assertions on those rows run. The diagnostic identifies the ambiguous card. This constraint applies only when the contract requests row grouping.
+
+### Round 16.4 decision from the requester
+
+Any positive overlap qualifies along the grouping axis. Compare vertical spans for rows and horizontal spans for columns. Even a fraction of a pixel counts. Spans that only touch at an endpoint have zero overlap. Round 16.3 still requires unique row membership.
+
+### Round 16.5 decision from the requester
+
+Geometric equality and alignment checks allow differences up to and including 0.5px by default. An explicit tolerance such as `same width within 2px` or `aligned top within 1px` replaces the default for that assertion. Minimum requirements such as `width at least 44px` have no implicit tolerance. The positive overlap rule for grouping remains unchanged.
+
+### Round 16.6 decision from the requester
+
+Within a grouping block, `first` and `last` select from the available rows, columns or members without requiring their existence. An empty selection satisfies the nested checks without evaluating them. State existence separately with `at least one "card"`. A failed lookup or ambiguous grouping remains an error.
+
+### Round 17.1 decision from the requester
+
+An invariant describes one UX guarantee and can involve multiple assertions. A ruleset is the sole unit for selective reuse through `follows`, even for a single guarantee. For example, `MinimumTouchTarget` can group minimum width and height. No standalone invariant reference or `satisfies` keyword is needed. Use `is similar to` for whole-design comparisons. Round 4's question about naming guarantees in diagnostics remains separate.
+
+### Round 17.2 decision from the requester
+
+Every available design can be referenced by `is similar to` and every ruleset it declares by `follows`. The DSL requires no export declaration and has no private definitions. Organizations control artifact distribution and access outside the DSL. Availability alone creates no obligation to apply a ruleset.
+
+### Round 17.3 decision from the requester
+
+An applicable `at "object"` block requires exactly one matching scroll target in the current rendered scope. Zero or multiple matches fail the build during view preparation. Assertions inside that block cannot run because the requested view was never established. The position keywords `at top` and `at bottom` require no named object lookup.
+
+### Round 18.1 decision from the requester
+
+The selected adapter must support the full semantics of every applicable assertion, including inherited assertions. Missing support fails the integration build. Skipping the check or substituting a weaker check is forbidden. Report the unsupported capability separately from a failed design assertion. Reject known incompatibilities before rendering where possible.
+
+### Round 18.2 decision from the requester
+
+Adapters must be feature complete. Protopipe supplies the shared Cucumber features for adapter conformance. Each adapter runs the same scenarios against its own technology with the same expected outcomes. For example, reuse the round 15.3 scenario where an accessible center hides a blocked edge. An adapter that reports the button as clickable fails conformance. Every adapter must pass every scenario in the adapter suite for the Protopipe version it targets, including features unused by a particular project. Skipped or pending scenarios prevent conformance. Adapters cannot opt out by declaring a subset of capabilities. The integration build safeguard from round 18.1 still applies.
+
+### Round 18.3 decision from the requester
+
+Each adapter owns the complete translation from DSL source to its test framework. This permits independent implementations in different programming languages without a mandatory central interpreter or shared runtime. Adapters may share libraries voluntarily. Protopipe specifies the language and expected behavior through the same versioned specification and complete Cucumber conformance suite for every adapter. A new language implementation must preserve the same observable results, including failure boundaries.
+
+### Round 18.4 decision from the requester
+
+A formal, language-independent grammar defines valid DSL syntax for adapters and editor plugins. Plugins can use it for completion and syntax diagnostics before rendering. Shared Cucumber features specify observable behavior. For example, the grammar distinguishes `first row` from `first "row"` and the scenarios establish what each selects. EBNF is a candidate notation. A standardized intermediate representation is deferred.
+
+### Round 18.5 decision from the requester
+
+Indentation defines block structure without colons or an `end` keyword. Use spaces consistently and reject tabs in indentation. Two spaces per level are the recommended formatting. Four spaces per level are also valid. A dedent must return to an enclosing indentation level. The grammar must describe these rules alongside the syntax so plugins and adapters agree on scope.
+
+### Round 18.6 decision from the requester
+
+Keywords are case-insensitive. Domain identifiers remain case-sensitive, including object names, rulesets, designs, scenarios, contexts and tags. For example, `Visible` and `visible` express the same assertion, while `"buyButton"` and `"BuyButton"` identify different objects. Formatters must preserve identifier case.
+
+### Round 18.7 decision from the requester
+
+The component publisher resolves all static references in its own contract against its dependencies and catalogs before publication. A missing ruleset in ActionBar's mobile block fails the ActionBar build even if a consuming Page targets only desktop. Rendered objects are still looked up in their instance at execution time.
+
+BackofficePage runs all inherited checks applicable to its selected desktop contexts. A published mobile block remains untested there. Removing an unused mobile context from the integration catalog or adopting a valid ActionBar release that drops mobile support does not break the desktop integration. The Page cannot suppress applicable child checks.
+
+### Round 18.8 decision from the requester
+
+The browser adapter generates a CSS selector that uniquely identifies the affected rendered instance within the composition. Keep it in diagnostic metadata outside the design DSL. For example, with one grid containing three consecutive card children, `.productGrid > .productCard:nth-child(2)` identifies the second card in DOM order. Visual row ordering remains independent.
+
+For future Storybook replay, resolve the selector within the retained revision, scenario and context. Preserve the observed scroll position. A positional selector depends on reproducing the same DOM order. When a required inner object is missing, the containing instance still provides a target.
+
+### Round 18.9 decision from the requester
+
+A component containing only design contracts uses the regular Protopipe component lifecycle for versioning, dependency resolution and publication. Its build validates the contracts statically without rendering a UI. Consumers can depend on a version of MobileFirst and apply its Touchbutton ruleset to their own rendered objects as in round 7.1.
+
+### Round 18.10 decision from the requester
+
+Keep the exception and its source on one line. The ruleset reference has the same form as in `follows`. Each indented change applies only to that ruleset's contribution to the comparison.
+
+```text
+Design of "ExperimentCard"
+  is similar to "StrategyCard"
+    except in "Touchbutton" of "MobileFirst"
+      width at least 30px instead of 44px
+      height at least 30px
+```
+
+Plain `except` still uses the resolved comparison. `without "Touchbutton" of "MobileFirst"` omits the whole contribution. Round 8's conflict checks apply before rendering.
+
+### Round 18.11 decision from the requester
+
+[Noesis M-020](https://github.com/protopipe/noesis/blob/main/doc/07_mechanics/approved/M-020_no-experiment_without_stable-invariants.md) requires every component to define stable invariants explicitly. The design DSL is one optional way to express and verify design guarantees. Other guarantees can use their own representations. The example application already separates the [render input schema](../../services/examplefrontendapplication/contracts/cockpit-page.schema.json) from its [visual contract](../../services/examplefrontendapplication/contracts/cockpit-visual.contract.json).
+
+A component with no design contract needs no empty DSL file. Every applicable design check on a rendered descendant remains mandatory through that component. Carry this distinction into the parent session and the ADR. Align the glossary with Noesis during design review.
+
+### Round 18.12 decision from the requester
+
+For the “Inherited Component Invariants” handoff, composition preserves all applicable invariants transitively across component boundaries. Each artifact owns its guarantees. The kind of invariant determines how and when to verify it. For example, a schema can validate data at handoff, while a design contract checks each rendered instance in the selected scenarios and contexts.
+
+Under M-020, an experiment changes the selected artifact through explicit substitution. The variant's own guarantees apply wherever it is selected. The original artifact retains its guarantees wherever it remains in use. Independent requirements of the surrounding composition and guarantees of unchanged descendants remain binding in both cases. Experiment assignment alone cannot waive a check.
+
 ### Decisions still needed
 
-- **Requester and UX, next example.** A transparent overlay outside Checkout intercepts input at the actual landing position of a deep link. Should `clickable` fail there without corrective scrolling? Keep the diagnostic limited to the button and the link. Define partial visibility, clipping, the fold and whether intermediate scroll positions need coverage.
-- **Requester and UX.** For wrapping layouts, agree how to order and group cards when visual order differs from document order or a shifted card overlaps two rows. Define tolerances and the result of selecting first or last from an empty group.
-- **Requester and component authors.** Confirm standalone invariant reuse, design publication defaults and the expected outcome when a scroll target is missing or ambiguous.
-- **Architecture review.** Specify syntax, binding and error boundaries, identity of repeated instances, packaging of UX-only artifacts, source-qualified exceptions, scenario terminology and adapter capabilities. Storybook replay remains future integration work.
+- **Architecture review.** Specify syntax, binding and error boundaries and scenario terminology. Storybook replay remains future integration work.
 
 ## Design handoff
 
 Prepare a separate ADR and reconcile arc42 chapters 1, 4, 8 and 10 with the agreed terms. Review [ADR 0010](../adr/0010-use-playwright-for-browser-and-visual-contract-tests.md), [quality requirements](../arc42/10-quality-requirements.md) and the linked Noesis constraints. Agree on measurable quality targets and verification before implementation. No ADR, arc42 change, design approval, step definitions or runtime changes have been made in this session.
 
-The repository-pinned Cucumber Gherkin parser parsed and compiled the draft into 23 examples under 8 rules. Each rule has examples. No binding check, behavioral test or browser test has run.
+At the round 18.12 checkpoint, the repository-pinned Cucumber Gherkin parser parsed and compiled the draft into 72 examples under 35 rules. Each rule has examples. No binding check, behavioral test or browser test has run.
