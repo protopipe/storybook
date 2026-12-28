@@ -110,6 +110,7 @@ Independent adapters can serve different ecosystems. Each must reproduce the
 same scope, measurement and error semantics. An integration checks only its
 declared scenario and context coverage and explicit scroll views.
 
-The formal grammar, executable conformance suite, diagnostic replay and
-measured performance targets remain design and delivery work. The current
-Gherkin draft provides examples for review.
+The [grammar draft](../spec/design-contract-dsl.md) maps the proposed EBNF
+to the current Gherkin examples and records syntax choices for review.
+Executable conformance, diagnostic replay and measured performance targets
+remain design and delivery work.

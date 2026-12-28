@@ -1,0 +1,54 @@
+(* Draft. Lexical tokens and contextual constraints are defined in the companion Markdown. *)
+
+document           = "design", "of", name, EOL, INDENT, design_item, { design_item }, DEDENT, EOF ;
+design_item        = ruleset | comparison | object_item ;
+ruleset            = "ruleset", name, object_block ;
+comparison         = "is", "similar", "to", name, EOL,
+                     [ INDENT, comparison_item, { comparison_item }, DEDENT ] ;
+comparison_item    = exception_block | omission, EOL ;
+exception_block    = "except", [ "in", ruleset_reference ], EOL,
+                     INDENT, exception_item, { exception_item }, DEDENT ;
+exception_item     = replacement, EOL | "without", predicate_key, EOL ;
+replacement        = property, bound, length, [ "instead", "of", length ] ;
+omission           = "without", ( predicate_key | ruleset_reference ) ;
+predicate_key      = ( "minimum" | "maximum" ), property ;
+
+object_block       = EOL, INDENT, object_item, { object_item }, DEDENT ;
+object_item        = assertion, EOL | count_check, EOL | application, EOL
+                   | object_selection | collection | condition, object_block ;
+object_selection   = selector, ( object_block | application, EOL ) ;
+selector           = ( "its" | "optional" | "each" ), name ;
+application        = ( "follows" | "follow" ), ruleset_reference ;
+ruleset_reference  = name, [ "of", name ] ;
+count_check        = "at", "least", count, name ;
+count              = INTEGER | "one" | "two" | "three" ;
+
+condition          = "when", name | "on", TAG | "at", scroll_target ;
+scroll_target      = "top" | "bottom" | name ;
+
+collection         = "all", name, ( group_block | grouping ) ;
+group_block        = EOL, INDENT, group_item, { group_item }, DEDENT ;
+group_item         = collective, EOL | condition, group_block ;
+grouping           = "grouped", "by", axis, EOL, INDENT,
+                     grouped_item, { grouped_item }, DEDENT ;
+grouped_item       = group_item | edge, ( name, object_block | axis, row_block ) ;
+row_block          = EOL, INDENT, row_item, { row_item }, DEDENT ;
+row_item           = group_item | object_selection | edge, name, object_block ;
+axis               = "row" | "column" ;
+edge               = "first" | "last" ;
+
+assertion          = measurement | visibility | viewport | fold | interaction
+                   | "no", "horizontal", "overflow" ;
+measurement        = property, ( bound, length | length ) ;
+bound              = "at", ( "least" | "most" ) ;
+property           = dimension | "padding" | "font", "size" ;
+dimension          = "width" | "height" ;
+length             = LENGTH ;
+visibility         = [ "fully" | "partially" ], "visible" ;
+viewport           = ( [ "fully" | "partially" ], "in" | "outside" ), "viewport" ;
+fold               = ( "above" | "below" | "across" ), "the", "fold" ;
+interaction        = "enabled" | "disabled" | "clickable" ;
+collective         = equality, [ "within", length ] | "not", "overlapping" ;
+equality           = "same", dimension | "aligned", "top" | "equally", "spaced" ;
+
+name               = QUOTED_NAME ;

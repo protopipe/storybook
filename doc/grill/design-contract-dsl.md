@@ -459,7 +459,7 @@ Under M-020, an experiment changes the selected artifact through explicit substi
 
 ### Decisions still needed
 
-- **Architecture review.** Specify syntax, binding and error boundaries and scenario terminology. Storybook replay remains future integration work.
+- **Architecture review.** Review the [EBNF draft and acceptance cross-check](../spec/design-contract-dsl.md), including the scenario keyword, nested exception targeting and token conventions. Storybook replay remains future integration work.
 
 ## Design handoff
 
