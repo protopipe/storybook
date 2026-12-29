@@ -621,3 +621,20 @@ after implementation. The complete integration run passed 99 scenarios and
 reviewed revision passed all seven scroll scenarios and 51 steps, including
 the final scrollbar, empty-anchor and offset-restoration checks. TypeScript
 passed. Sol approved the stable-DOM scope.
+
+### Control activation
+
+The browser adapter observes `enabled` and `disabled` without dispatching
+input or scrolling. Chromium supplies native state, including disabled
+fieldset and legend behavior. The slice recognizes links and custom
+controls with a supported first ARIA role token. The nearest valid
+`aria-disabled` value on the control or an ancestor determines the ARIA
+state. Native disabled state takes precedence. Ordinary content satisfies
+neither assertion. Full-area pointer hit testing and visual visibility
+are separate capabilities.
+
+The focused activation test first failed on the unsupported predicate and
+then passed. The review found and verified support for inherited ARIA state.
+TypeScript, build and all 13 targeted Chromium scenarios with 99 steps passed
+on the final revision. These include six activation and seven scroll
+scenarios. Sol approved the implemented scope.

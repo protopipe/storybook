@@ -162,3 +162,11 @@ Then('the document and scroller return to the initial scroll position', async fu
   const offsets = await this.page!.locator('.scroller').evaluate(element => [scrollY, element.scrollTop]);
   assert.deepEqual(offsets, [0, 0]);
 });
+
+Then('the browser has sent no click or scroll to buyButton', async function (this: AcceptanceWorld) {
+  const viewport = await this.page!.locator('.buyButton').evaluate(element => ({
+    clicked: element.hasAttribute('data-clicked'),
+    scroll: scrollY,
+  }));
+  assert.deepEqual(viewport, { clicked: false, scroll: 0 });
+});

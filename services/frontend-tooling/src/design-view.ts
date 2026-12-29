@@ -7,6 +7,7 @@ export interface RenderedObject {
   names: string[];
   index: number;
   hasBox: boolean;
+  activation: 'enabled' | 'disabled' | null;
   viewportWidth: number;
   viewportHeight: number;
   containers: { id: number; rtl: boolean }[];
@@ -24,6 +25,7 @@ export interface RenderedObject {
 }
 
 export function observe(predicate: Observation, current: RenderedObject, initial: RenderedObject): boolean {
+  if (predicate === 'enabled' || predicate === 'disabled') return current.activation === predicate;
   const fold = initial.viewportHeight;
   if (predicate === 'above the fold') return initial.height > 0 && initial.bottom <= fold;
   if (predicate === 'below the fold') return initial.height > 0 && initial.top >= fold;
@@ -62,6 +64,11 @@ export async function readObjects(page: Page, ids: string[], steps: Landing[] = 
       }
       // client dimensions exclude space reserved for classic scrollbars.
       const viewport = document.compatMode === 'BackCompat' && document.body ? document.body : document.documentElement;
+      const controlRoles = new Set([
+        'button', 'checkbox', 'combobox', 'gridcell', 'link', 'listbox', 'menuitem',
+        'menuitemcheckbox', 'menuitemradio', 'option', 'radio', 'scrollbar', 'searchbox',
+        'slider', 'spinbutton', 'switch', 'tab', 'textbox', 'treeitem',
+      ]);
       const indices = new Map(elements.map((element, index) => [element, index]));
       const containers = new Map<Element, { id: number; rtl: boolean }>();
       return elements.map((element, index) => {
@@ -83,10 +90,20 @@ export async function readObjects(page: Page, ids: string[], steps: Landing[] = 
             else path.unshift(`:nth-child(${[...node.parentElement.children].indexOf(node) + 1})`);
           }
         }
+        // Native :disabled includes the disabled fieldset and first legend rules.
+        // Only a recognized first role token can establish a custom control.
+        // Do not guess a fallback when an earlier role is unsupported.
+        const role = element.getAttribute('role')?.trim().toLowerCase().split(/\s+/)[0] ?? '';
+        const control = element.matches(':enabled, :disabled, a[href], area[href]') || controlRoles.has(role);
+        // The closest valid ARIA token wins. Explicit false clears inherited
+        // ARIA state but cannot re-enable a natively disabled control.
+        const aria = element.closest('[aria-disabled="true" i], [aria-disabled="false" i]');
+        const disabled = element.matches(':disabled') || aria?.matches('[aria-disabled="true" i]');
+        const activation: RenderedObject['activation'] = control ? (disabled ? 'disabled' : 'enabled') : null;
         const style = getComputedStyle(element);
         const { width, height, top, bottom, left, right } = element.getBoundingClientRect();
         return {
-          index, hasBox: element.getClientRects().length > 0,
+          index, activation, hasBox: element.getClientRects().length > 0,
           viewportWidth: viewport.clientWidth, viewportHeight: viewport.clientHeight,
           containers: ancestry.reverse(), scenario: element.getAttribute('data-scenario'),
           width, height, top, bottom, left, right, names, parent: parent && indices.get(parent), selector: path.join(' > '),

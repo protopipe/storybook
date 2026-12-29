@@ -246,5 +246,12 @@ positions. It observes the viewport at the requested position and uses the
 initial geometry for fold assertions. It restores page and nested scroll
 offsets after observing each view. The adapter expects a stable rendered DOM.
 
-Artifact discovery and packaging integration, interaction assertions,
-and full adapter conformance are future work.
+The adapter observes `enabled` and `disabled` using native HTML control
+states and the nearest valid `aria-disabled` declaration on a supported
+control or its ancestors. A natively disabled control stays disabled.
+Custom controls require a recognized first role token. These assertions
+observe activation state independently of the viewport and dispatch no
+input.
+
+Artifact discovery and packaging integration, full-area pointer hit testing,
+visual visibility, and full adapter conformance are future work.

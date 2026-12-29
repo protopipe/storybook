@@ -25,6 +25,7 @@ export type GroupItem = Comparison | Selection
   | { kind: 'edge'; edge: Edge; items: GroupItem[] };
 
 const observations = [
+  'enabled', 'disabled',
   'in viewport', 'partially in viewport', 'outside viewport',
   'above the fold', 'across the fold', 'below the fold',
 ] as const;

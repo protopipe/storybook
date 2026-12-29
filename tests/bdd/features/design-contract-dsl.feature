@@ -1668,3 +1668,133 @@ Feature: Verify design guarantees in a composed page
       When the composition build checks the Default scenario
       Then the build fails with 2 failed checks
       And the ProductPage checks on anchor include 0 passes and 2 failures
+
+  @activation
+  Rule: Control activation is observed without sending input
+
+    Example: An enabled button can be outside the viewport
+      Given the rendered composition is
+        """
+        <style>body { margin: 0; }</style>
+        <main class="Checkout">
+          <div style="height:1500px"></div>
+          <button class="buyButton" onclick="this.dataset.clicked='yes'">Buy</button>
+        </main>
+        """
+      And the Checkout design is
+        """
+        Design of "Checkout"
+          its "buyButton"
+            enabled
+            outside viewport
+        """
+      When the composition build checks the Default scenario
+      Then the build passes
+      And the Checkout checks on buyButton include 2 passes and 0 failures
+      And the browser has sent no click or scroll to buyButton
+
+    Example: Native disabled state follows the fieldset and its first legend exception
+      Given the rendered composition is
+        """
+        <main class="Checkout">
+          <fieldset disabled>
+            <legend><button class="legendButton">Help</button></legend>
+            <button class="buyButton">Buy</button>
+          </fieldset>
+        </main>
+        """
+      And the Checkout design is
+        """
+        Design of "Checkout"
+          its "legendButton"
+            enabled
+          its "buyButton"
+            disabled
+            enabled
+        """
+      When the composition build checks the Default scenario
+      Then the build fails with 1 failed check
+      And the Checkout check on legendButton passes
+      And the Checkout checks on buyButton include 1 pass and 1 failure
+      And the failing check reports "buyButton is not enabled"
+
+    Example: A custom button can declare its disabled state
+      Given the rendered composition is
+        """
+        <main class="Checkout">
+          <div class="buyButton" role="button" tabindex="0" aria-disabled="true">Buy</div>
+          <div class="helpButton" role="button" tabindex="0" aria-disabled="false">Help</div>
+        </main>
+        """
+      And the Checkout design is
+        """
+        Design of "Checkout"
+          its "buyButton"
+            disabled
+          its "helpButton"
+            enabled
+        """
+      When the composition build checks the Default scenario
+      Then the build passes
+      And the Checkout check on buyButton passes
+      And the Checkout check on helpButton passes
+
+    Example: ARIA state cannot re-enable a natively disabled control
+      Given the rendered composition is
+        """
+        <main class="Checkout">
+          <button class="buyButton" disabled aria-disabled="false">Buy</button>
+          <button class="helpButton" aria-disabled="true">Help</button>
+        </main>
+        """
+      And the Checkout design is
+        """
+        Design of "Checkout"
+          its "buyButton"
+            disabled
+          its "helpButton"
+            disabled
+        """
+      When the composition build checks the Default scenario
+      Then the build passes
+      And the Checkout check on buyButton passes
+      And the Checkout check on helpButton passes
+
+    Example: Plain content has no activation state
+      Given the rendered composition is
+        """
+        <main class="Checkout"><p class="summary">Cart total</p></main>
+        """
+      And the Checkout design is
+        """
+        Design of "Checkout"
+          its "summary"
+            enabled
+            disabled
+        """
+      When the composition build checks the Default scenario
+      Then the build fails with 2 failed checks
+      And the Checkout checks on summary include 0 passes and 2 failures
+
+    Example: An ARIA-disabled group disables its nested control
+      Given the rendered composition is
+        """
+        <main class="Checkout">
+          <div role="group" aria-disabled="true">
+            <button class="buyButton">Buy</button>
+            <button class="helpButton" aria-disabled="false">Help</button>
+          </div>
+        </main>
+        """
+      And the Checkout design is
+        """
+        Design of "Checkout"
+          its "buyButton"
+            disabled
+          its "helpButton"
+            enabled
+        """
+      When the composition build checks the Default scenario
+      Then the build passes
+      And the Checkout check on buyButton passes
+      And the Checkout check on helpButton passes
