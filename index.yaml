@@ -67,6 +67,17 @@ entries:
       resources: []
       branches:
         - feature/design-contract-dsl
+  a_status-value_s8d1c11f40e5a:
+    - version: s8d1c11f40e5a
+      kind: rfa
+      level: atom
+      main: component.rfa.json
+      url: packages/a_status-value_s8d1c11f40e5a/s8d1c11f40e5a.tgz
+      digest: e0315d4759e2a2bd7b4005bae219989cb188e951bae2f40f28018772b19e2f7d
+      size: 1078
+      resources: []
+      branches:
+        - feature/design-contract-dsl
   a_status-value_sbe840efa8d2a:
     - version: sbe840efa8d2a
       kind: rfa
@@ -152,6 +163,17 @@ entries:
       url: packages/m_status-row_s8438efd6386f/s8438efd6386f.tgz
       digest: d88a82d066f3966566d7402c4304ea8780eb3a0cad02314765479ea58e81a361
       size: 1287
+      resources: []
+      branches:
+        - feature/design-contract-dsl
+  m_status-row_s8d1c11f40e5a:
+    - version: s8d1c11f40e5a
+      kind: rfa
+      level: molecule
+      main: component.rfa.json
+      url: packages/m_status-row_s8d1c11f40e5a/s8d1c11f40e5a.tgz
+      digest: 98ace163a9fc0e9e255e3b474c31bb933827d597a6b72ce089e874bef8f3be1b
+      size: 1284
       resources: []
       branches:
         - feature/design-contract-dsl
@@ -254,6 +276,17 @@ entries:
       resources: []
       branches:
         - feature/design-contract-dsl
+  o_strategy-card_s8d1c11f40e5a:
+    - version: s8d1c11f40e5a
+      kind: rfa
+      level: organism
+      main: component.rfa.json
+      url: packages/o_strategy-card_s8d1c11f40e5a/s8d1c11f40e5a.tgz
+      digest: fbdc9f80621adcbe73ea59f3fe8fd3739ebb9c14e43ed6742ba95ca9fd97c724
+      size: 2309
+      resources: []
+      branches:
+        - feature/design-contract-dsl
   o_strategy-card_sbe840efa8d2a:
     - version: sbe840efa8d2a
       kind: rfa
@@ -350,6 +383,17 @@ entries:
       url: packages/o_trend_s8438efd6386f/s8438efd6386f.tgz
       digest: 3f624cf6cd4303eddfb038d394dbe55e9fe807cbe93f04a86353d9083fd0c6c3
       size: 1534
+      resources: []
+      branches:
+        - feature/design-contract-dsl
+  o_trend_s8d1c11f40e5a:
+    - version: s8d1c11f40e5a
+      kind: rfa
+      level: organism
+      main: component.rfa.json
+      url: packages/o_trend_s8d1c11f40e5a/s8d1c11f40e5a.tgz
+      digest: 315a582437a3265550f45f5c2207bbb09396dba378b921463e268b49cbede016
+      size: 1532
       resources: []
       branches:
         - feature/design-contract-dsl
@@ -553,6 +597,32 @@ entries:
         - source: images/protopipe-logo-color-small.svg
           kind: image
           url: cdn/images/p_cockpit_s8438efd6386f/protopipe-logo-color-small.svg
+          sha256: e2ee749614fb07426276009ec7b479ac71a780d05bec3b63c5e6648263baa738
+          size: 1159
+      branches:
+        - feature/design-contract-dsl
+  p_cockpit_s8d1c11f40e5a:
+    - version: s8d1c11f40e5a
+      kind: rfa
+      level: page
+      main: component.rfa.json
+      url: packages/p_cockpit_s8d1c11f40e5a/s8d1c11f40e5a.tgz
+      digest: baff43f6aacdb80ce564688b968ceb9ead5158987b15a046785ba18e10e842ba
+      size: 12028
+      resources:
+        - source: css/p_cockpit_s8d1c11f40e5a.css
+          kind: css
+          url: cdn/css/p_cockpit_s8d1c11f40e5a.css
+          sha256: 5fba82ed1a76d7f088a3ff37fbc303539f2855a0470e0a732f479ba5a0ddeaf7
+          size: 13671
+        - source: images/protopipe-logo-color-full.svg
+          kind: image
+          url: cdn/images/p_cockpit_s8d1c11f40e5a/protopipe-logo-color-full.svg
+          sha256: f7448c53428b1a35b323abb752d9aece25b36da54657154914e290490db43da6
+          size: 321
+        - source: images/protopipe-logo-color-small.svg
+          kind: image
+          url: cdn/images/p_cockpit_s8d1c11f40e5a/protopipe-logo-color-small.svg
           sha256: e2ee749614fb07426276009ec7b479ac71a780d05bec3b63c5e6648263baa738
           size: 1159
       branches:
