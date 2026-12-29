@@ -291,5 +291,8 @@ Failed checks in the Cockpit build record a static, content-addressed preview.
 The Storybook URL opens its recorded viewport and scroll landing and marks
 the instance. A CI server can serve the recording at a configured base URL.
 
-General paint and pointer geometry beyond the supported Chromium cases remain
-open.
+The adapter supports pure translations aligned to CSS and device pixels.
+A clipped outer SVG with pixel-aligned bounds cannot intercept a disjoint
+control. An expanding SVG stroke or a fractional paint fringe at the target
+edge remains inconclusive when the browser provides insufficient evidence.
+General paint and pointer geometry beyond the supported cases remain open.

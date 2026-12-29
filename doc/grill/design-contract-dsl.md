@@ -739,3 +739,18 @@ the equal-frequency parent/child scope regression. The malformed source and
 manifest probes verify failure before publication and compatibility with
 archives without design contracts. Sol independently verified the actual
 Cockpit roots across its three states and two viewports.
+
+### Pixel-aligned motion and clipped SVG at the interaction boundary
+
+Chromium can verify pure translations aligned to CSS and device pixels.
+A disjoint SVG with a clipped, pixel-aligned outer viewport cannot obscure
+or intercept the control even if one of its paths has a wide stroke. A
+fractional transform can paint outside the reported layout edge. Reproduced
+SVG and HTML cases keep the capability error where that fringe could affect
+visibility. Pointer input remains a separate observation.
+
+Sol verified 15 Chromium cases using rendered pixel comparisons and native
+hit tests. The regression feature includes integer translation, a disjoint
+clipped SVG and ambiguous fractional paint from both SVG and HTML.
+The complete Chromium Cucumber run passed 135 scenarios and 986 steps.
+The build, TypeScript check and 34 Node tests passed.

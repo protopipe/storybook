@@ -68,6 +68,7 @@ interface Surface {
   boxlessControl: boolean;
   pointerOutsideBox: boolean;
   separateReceiver: boolean;
+  svgBounds: Rectangle | null;
 }
 
 interface PreparedSurfaces {
@@ -132,7 +133,13 @@ function classifyVisibility(surfaces: Surface[], order: Map<string, number>, clo
         uncertain.push(clipped);
         continue;
       }
-      const bounds = other.complex ? other.box : other.clip ?? other.box;
+      // The painted edge of a complex layer can straddle its reported CSS
+      // bounds after rasterization. Treat that fringe as uncertain.
+      const { left, top, right, bottom } = other.box;
+      const fringe = Math.max(1, 1 / surface.scale);
+      const bounds = other.svgBounds ?? (other.complex
+        ? { left: left - fringe, top: top - fringe, right: right + fringe, bottom: bottom + fringe }
+        : other.clip ?? other.box);
       const overlap = intersect(clipped, bounds);
       if (!overlap) continue;
       if (position === undefined || position === targetOrder || other.complex || !other.clip ||
@@ -185,10 +192,10 @@ async function classifyPointer(page: Page, surfaces: Surface[], viewport: Rectan
       }
       if (related(surfaces, index, otherIndex)) continue;
       if (other.pointerOutsideBox && other.pointerVisible && other.pointerEvents !== 'none') clearGeometry = false;
-      if (!other.rendered || !other.pointerVisible || other.pointerEvents === 'none') continue;
+      if ((!other.rendered && !other.svgBounds) || !other.pointerVisible || other.pointerEvents === 'none') continue;
       // Blink's hit test can report an element almost one CSS pixel before a
       // layout edge. Expand the potential receiver before ruling it out.
-      const { left, top, right, bottom } = other.box;
+      const { left, top, right, bottom } = other.svgBounds ?? other.box;
       const overlap = intersect(target.box, { left: left - 1, top: top - 1, right, bottom });
       if (overlap) {
         clearGeometry = false;
@@ -284,9 +291,25 @@ async function measureSurfaces(request: SurfaceRequest): Promise<PreparedSurface
     });
     const svg = element instanceof SVGElement;
     const svgViewport = element instanceof SVGSVGElement;
-    const overflowingSvg = svgViewport && (style.overflowX === 'visible' || style.overflowY === 'visible');
+    const transform = style.transform === 'none' ? null : new DOMMatrixReadOnly(style.transform);
+    const translatesOnly = !transform || (transform.is2D && transform.a === 1 && transform.b === 0 &&
+      transform.c === 0 && transform.d === 1 &&
+      [transform.e, transform.f].every(offset => Number.isInteger(offset) && Number.isInteger(offset * devicePixelRatio)));
+    const movesAsRectangle = translatesOnly && style.rotate === 'none' && style.scale === 'none' &&
+      style.translate === 'none' && style.offsetPath === 'none' && style.zoom === '1';
+    // All strokes in an ordinary, clipped SVG are bounded by its outer
+    // viewport. Individual path rectangles may omit their stroke entirely.
+    const clipsSvg = svgViewport && !element.ownerSVGElement &&
+      style.overflowX === 'hidden' && style.overflowY === 'hidden' &&
+      ['0px', 'content-box'].includes(style.overflowClipMargin) && element.getClientRects().length === 1 &&
+      movesAsRectangle && !ancestor?.complex &&
+      Object.values(box).every(edge => Number.isInteger(edge) && Number.isInteger(edge * devicePixelRatio)) &&
+      style.filter === 'none' && style.boxShadow === 'none' && style.outlineStyle === 'none' &&
+      !element.querySelector('foreignObject');
+    const svgBounds = svg ? ancestor?.svgBounds ?? (clipsSvg ? box : null) : null;
+    const overflowingSvg = svgViewport && !svgBounds;
     const complex = Boolean(ancestor?.complex || svg || element.getClientRects().length > 1 ||
-      style.transform !== 'none' || style.rotate !== 'none' || style.scale !== 'none' || style.translate !== 'none' ||
+      !movesAsRectangle ||
       style.clipPath !== 'none' || style.clip !== 'auto' || style.maskImage !== 'none' ||
       style.filter !== 'none' || style.backdropFilter !== 'none' || style.mixBlendMode !== 'normal' ||
       style.contentVisibility !== 'visible' || style.perspective !== 'none' ||
@@ -333,9 +356,10 @@ async function measureSurfaces(request: SurfaceRequest): Promise<PreparedSurface
       pointerShape: !rounded && !element.closest('svg, canvas, iframe, object, embed, area') &&
         style.display !== 'inline',
       boxlessControl: element.matches('area'),
-      pointerOutsideBox: (svg || textOverflows) && style.display !== 'none',
+      pointerOutsideBox: ((svg && !svgBounds) || textOverflows) && style.display !== 'none',
       separateReceiver: element.matches('a[href], area[href], button, input, select, textarea, label, summary, ' +
         'iframe, object, embed, [contenteditable], [tabindex], [role="button" i], [role="link" i]'),
+      svgBounds,
     });
   }
 

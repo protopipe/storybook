@@ -2131,6 +2131,45 @@ Feature: Verify design guarantees in a composed page
       And the failing check reports "buyButton is not clickable"
       And the browser has sent no click or scroll to buyButton
 
+    Example: A translated button keeps its rectangular visual and interaction surface
+      Given the rendered composition is
+        """
+        <main class="Checkout">
+          <button class="buyButton" style="width:100px;height:40px;transform:translate(20px, 10px)">Buy</button>
+        </main>
+        """
+      And the Checkout design is
+        """
+        Design of "Checkout"
+          its "buyButton"
+            visible
+            clickable
+        """
+      When the composition build checks the Default scenario
+      Then the build passes
+      And the Checkout checks on buyButton include 2 passes and 0 failures
+
+    Example: A clipped SVG cannot intercept a disjoint button
+      Given the rendered composition is
+        """
+        <style>
+          button { position: absolute; left: 20px; top: 20px; width: 100px; height: 40px; }
+          svg { position: absolute; left: 0; top: 0; z-index: 2; overflow: hidden; }
+        </style>
+        <main class="Checkout"><button class="buyButton">Buy</button></main>
+        <svg width="10" height="80"><path d="M 8 20 L 8 60" stroke="black" stroke-width="50"/></svg>
+        """
+      And the Checkout design is
+        """
+        Design of "Checkout"
+          its "buyButton"
+            visible
+            clickable
+        """
+      When the composition build checks the Default scenario
+      Then the build passes
+      And the Checkout checks on buyButton include 2 passes and 0 failures
+
     Example: SVG stroke coverage can extend beyond the embedding box
       Given the rendered composition is
         """
@@ -2149,6 +2188,44 @@ Feature: Verify design guarantees in a composed page
         """
       When the composition build checks the Default scenario
       Then the browser adapter reports unsupported "clickable" for Checkout in Default
+
+    Example: A fractional SVG translation near the edge cannot certify the visible area
+      Given the rendered composition is
+        """
+        <style>
+          button { position: absolute; left: 20px; top: 20px; width: 100px; height: 40px; background: red; }
+          svg { position: absolute; left: 0; top: 0; z-index: 2; overflow: hidden; transform: translateX(.5px); }
+        </style>
+        <main class="Checkout"><button class="buyButton">Buy</button></main>
+        <svg width="19.5" height="80"><path d="M 8 20 L 8 60" stroke="black" stroke-width="50"/></svg>
+        """
+      And the Checkout design is
+        """
+        Design of "Checkout"
+          its "buyButton"
+            visible
+        """
+      When the composition build checks the Default scenario
+      Then the browser adapter reports unsupported "visible" for Checkout in Default
+
+    Example: Fractionally translated paint can extend past an adjacent layout edge
+      Given the rendered composition is
+        """
+        <style>
+          button { position: absolute; left: 0; top: 20px; width: 100px; height: 40px; background: red; transform: translateX(20px); }
+          aside { position: absolute; left: 0; top: 20px; width: 19.5px; height: 40px; background: black; transform: translateX(.5px); }
+        </style>
+        <main class="Checkout"><button class="buyButton">Buy</button></main>
+        <aside></aside>
+        """
+      And the Checkout design is
+        """
+        Design of "Checkout"
+          its "buyButton"
+            visible
+        """
+      When the composition build checks the Default scenario
+      Then the browser adapter reports unsupported "visible" for Checkout in Default
 
     Example: A nested frame can receive pointer input independently
       Given the rendered composition is
