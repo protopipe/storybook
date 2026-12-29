@@ -543,3 +543,518 @@ Feature: Verify design guarantees in a composed page
       When the composition build checks the Default scenario
       Then the build fails with 1 failed check
       And the failing check reports "overlap"
+
+  Rule: A design comparison applies the resolved template to the variant
+
+    Example: A variant checks a minimum inherited from the template ruleset
+      Given the rendered composition is
+        """
+        <article class="Variant" style="width:40px"></article>
+        """
+      And the Template design is
+        """
+        Design of "Template"
+          Ruleset "Size"
+            width at least 44px
+          follows "Size"
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Template"
+        """
+      When the composition build checks the Default scenario
+      Then the build fails with 1 failed check
+      And the Variant check on Variant fails
+      And the failing check reports "requires width at least 44px"
+
+    Scenario Outline: Multiple compatible templates contribute both limits
+      Given the rendered composition is
+        """
+        <article class="Variant" style="width:<width>px"></article>
+        """
+      And the Minimum design is
+        """
+        Design of "Minimum"
+          width at least 44px
+        """
+      And the Maximum design is
+        """
+        Design of "Maximum"
+          width at most 60px
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Minimum"
+          is similar to "Maximum"
+        """
+      When the composition build checks the Default scenario
+      Then the Variant checks on Variant include <passes> passes and <failures> failures
+
+      Examples:
+        | width | passes | failures |
+        | 44    | 2      | 0        |
+        | 60    | 2      | 0        |
+        | 42    | 1      | 1        |
+        | 61    | 1      | 1        |
+
+    Example: Incompatible limits fail before a view is prepared
+      Given the rendered composition is
+        """
+        <article class="Variant"></article>
+        """
+      And the Minimum design is
+        """
+        Design of "Minimum"
+          width at least 44px
+        """
+      And the Maximum design is
+        """
+        Design of "Maximum"
+          width at most 36px
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Minimum"
+          is similar to "Maximum"
+        """
+      When the composition build checks the Default scenario
+      Then contract resolution fails before view preparation and reports "width"
+
+    Example: Exclusive scenarios can have different bounds
+      Given the rendered composition is
+        """
+        <article class="Variant" style="width:30px"></article>
+        """
+      And the Minimum design is
+        """
+        Design of "Minimum"
+          when "Ready"
+            width at least 44px
+        """
+      And the Maximum design is
+        """
+        Design of "Maximum"
+          when "Loading"
+            width at most 36px
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Minimum"
+          is similar to "Maximum"
+        """
+      When the composition build checks the Loading scenario
+      Then the build passes
+      And the Variant check on Variant passes
+
+    Example: A published context can activate two conflicting tags
+      Given the rendered composition is
+        """
+        <article class="Variant"></article>
+        """
+      And the publisher catalog includes a context tagged mobile and compact
+      And the Minimum design is
+        """
+        Design of "Minimum"
+          on mobile
+            width at least 44px
+        """
+      And the Maximum design is
+        """
+        Design of "Maximum"
+          on compact
+            width at most 36px
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Minimum"
+          is similar to "Maximum"
+        """
+      When the composition build checks the Default scenario
+      Then contract resolution fails before view preparation and reports "width"
+
+    Example: An ordinary nested object keeps the owning scenario
+      Given the rendered composition is
+        """
+        <article class="Variant"><div class="title" style="width:30px"></div></article>
+        """
+      And the Minimum design is
+        """
+        Design of "Minimum"
+          when "Ready"
+            its "title"
+              width at least 44px
+        """
+      And the Maximum design is
+        """
+        Design of "Maximum"
+          its "title"
+            when "Loading"
+              width at most 36px
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Minimum"
+          is similar to "Maximum"
+        """
+      When the composition build checks the Loading scenario
+      Then the build passes
+      And the Variant check on title passes
+
+    Example: A comparison cycle reports its reference chain
+      Given the rendered composition is
+        """
+        <article class="Base"></article>
+        """
+      And the Base design is
+        """
+        Design of "Base"
+          is similar to "Variant"
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Base"
+        """
+      When the composition build checks the Default scenario
+      Then contract resolution fails before view preparation and reports "Base -> Variant -> Base"
+
+  Rule: A replacement changes only the matching template assertion
+
+    Example: A short exception replaces the minimum and retains the maximum
+      Given the rendered composition is
+        """
+        <article class="Template" style="width:30px"></article>
+        <article class="Variant" style="width:30px"></article>
+        """
+      And the Template design is
+        """
+        Design of "Template"
+          width at least 48px
+          width at most 320px
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Template"
+            except
+              width at least 30px
+        """
+      When the composition build checks the Default scenario
+      Then the build fails with 1 failed check
+      And the Template checks on Template include 1 pass and 1 failure
+      And the Variant checks on Variant include 2 passes and 0 failures
+
+    Example: A guard detects a changed template value
+      Given the rendered composition is
+        """
+        <article class="Variant" style="width:50px"></article>
+        """
+      And the Template design is
+        """
+        Design of "Template"
+          width at least 48px
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Template"
+            except
+              width at least 30px instead of 44px
+        """
+      When the composition build checks the Default scenario
+      Then contract resolution fails before view preparation and reports "44"
+
+    Example: The duplicate predicate from two sources is replaced once
+      Given the rendered composition is
+        """
+        <article class="Variant" style="width:30px"></article>
+        """
+      And the Template design is
+        """
+        Design of "Template"
+          Ruleset "Touch"
+            width at least 44px
+          Ruleset "Accessibility"
+            width at least 44px
+          follows "Touch"
+          follows "Accessibility"
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Template"
+            except
+              width at least 30px
+        """
+      When the composition build checks the Default scenario
+      Then the build passes
+      And the Variant checks on Variant include 1 pass and 0 failures
+
+    Example: Different minima make an unqualified replacement ambiguous
+      Given the rendered composition is
+        """
+        <article class="Variant"></article>
+        """
+      And the Template design is
+        """
+        Design of "Template"
+          width at least 44px
+          width at least 36px
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Template"
+            except
+              width at least 30px
+        """
+      When the composition build checks the Default scenario
+      Then contract resolution fails before view preparation and reports "ambiguous"
+
+    Example: An independently applied source still blocks a qualified relaxation
+      Given the rendered composition is
+        """
+        <article class="Variant" style="width:60px"></article>
+        """
+      And the Standards design is
+        """
+        Design of "Standards"
+          Ruleset "Touch"
+            width at least 44px
+          Ruleset "Accessibility"
+            width at least 36px
+        """
+      And the Template design is
+        """
+        Design of "Template"
+          follows "Touch" of "Standards"
+          follows "Accessibility" of "Standards"
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Template"
+            except in "Touch" of "Standards"
+              width at least 30px
+        """
+      When the composition build checks the Default scenario
+      Then contract resolution fails before view preparation and reports "36"
+
+    Example: Unreachable conditions do not block a replacement
+      Given the rendered composition is
+        """
+        <article class="Variant" style="width:30px"></article>
+        """
+      And the publisher catalog has separate contexts tagged mobile and desktop
+      And the Template design is
+        """
+        Design of "Template"
+          width at least 44px
+        """
+      And the DesktopOrMobile design is
+        """
+        Design of "DesktopOrMobile"
+          on desktop
+            on mobile
+              width at least 36px
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Template"
+            except
+              width at least 30px
+          is similar to "DesktopOrMobile"
+        """
+      When the composition build checks the Default scenario tagged mobile
+      Then the build passes
+      And the Variant check on Variant passes
+
+    Scenario Outline: Exception order does not change the result when both sources relax
+      Given the rendered composition is
+        """
+        <article class="Variant" style="width:30px"></article>
+        """
+      And the Standards design is
+        """
+        Design of "Standards"
+          Ruleset "Touch"
+            width at least 44px
+          Ruleset "Accessibility"
+            width at least 36px
+        """
+      And the Template design is
+        """
+        Design of "Template"
+          follows "Touch" of "Standards"
+          follows "Accessibility" of "Standards"
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Template"
+            except in "<first>" of "Standards"
+              width at least 30px
+            except in "<second>" of "Standards"
+              width at least 30px
+        """
+      When the composition build checks the Default scenario
+      Then the build passes
+      And the Variant check on Variant passes
+
+      Examples:
+        | first         | second        |
+        | Accessibility | Touch         |
+        | Touch         | Accessibility |
+
+  Rule: Omissions remove only contributions from the comparison
+
+    Example: An independent ruleset retains a minimum after a whole-ruleset omission
+      Given the rendered composition is
+        """
+        <article class="Variant" style="width:40px;height:30px"></article>
+        """
+      And the Standards design is
+        """
+        Design of "Standards"
+          Ruleset "Touch"
+            width at least 44px
+            height at least 44px
+          Ruleset "Accessibility"
+            width at least 44px
+        """
+      And the Template design is
+        """
+        Design of "Template"
+          follows "Touch" of "Standards"
+          follows "Accessibility" of "Standards"
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Template"
+            without "Touch" of "Standards"
+        """
+      When the composition build checks the Default scenario
+      Then the build fails with 1 failed check
+      And the failing check reports "requires width at least 44px"
+
+    Example: Omit a predicate without disabling a child contract
+      Given the rendered composition is
+        """
+        <article class="Variant" style="width:30px;height:44px">
+          <div class="Child" style="width:30px"></div>
+        </article>
+        """
+      And the Child design is
+        """
+        Design of "Child"
+          width at least 44px
+        """
+      And the Template design is
+        """
+        Design of "Template"
+          width at least 44px
+          height at least 44px
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Template"
+            without minimum width
+        """
+      When the composition build checks the Default scenario
+      Then the build fails with 1 failed check
+      And the Child check on Child fails
+      And the Variant check on Variant passes
+
+    Example: Omit an independent collective assertion from the template root
+      Given the rendered composition is
+        """
+        <article class="Variant">
+          <div class="action" style="width:44px"></div>
+          <div class="action" style="width:60px"></div>
+        </article>
+        """
+      And the Template design is
+        """
+        Design of "Template"
+          at least two "action"
+          all "action"
+            same width
+            not overlapping
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Template"
+            without same width
+        """
+      When the composition build checks the Default scenario
+      Then the build passes
+      And the Variant checks on action include 2 passes and 0 failures
+
+    Example: A ruleset directly applied by the variant remains active
+      Given the rendered composition is
+        """
+        <article class="Variant" style="width:40px"></article>
+        """
+      And the Standards design is
+        """
+        Design of "Standards"
+          Ruleset "Touch"
+            width at least 44px
+        """
+      And the Template design is
+        """
+        Design of "Template"
+          follows "Touch" of "Standards"
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Template"
+            without "Touch" of "Standards"
+          follows "Touch" of "Standards"
+        """
+      When the composition build checks the Default scenario
+      Then the build fails with 1 failed check
+      And the failing check reports "requires width at least 44px"
+
+    Example: Omitting one origin removes both paths to the same definition
+      Given the rendered composition is
+        """
+        <article class="Variant" style="padding:0;width:100px"></article>
+        """
+      And the Standards design is
+        """
+        Design of "Standards"
+          Ruleset "Spacing"
+            padding at least 12px
+          Ruleset "Touch"
+            follows "Spacing"
+          Ruleset "Brand"
+            follows "Spacing"
+        """
+      And the Template design is
+        """
+        Design of "Template"
+          follows "Touch" of "Standards"
+          follows "Brand" of "Standards"
+          width at least 80px
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Template"
+            without "Spacing" of "Standards"
+        """
+      When the composition build checks the Default scenario
+      Then the build passes
+      And the Variant checks on Variant include 1 pass and 0 failures

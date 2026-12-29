@@ -12,6 +12,7 @@ interface Fixture {
   resolutionError?: Error;
   prepared?: boolean;
   declaredTags?: string[];
+  contexts?: { tags: string[] }[];
 }
 const fixtures = new WeakMap<AcceptanceWorld, Fixture>();
 
@@ -41,7 +42,7 @@ async function checkComposition(world: AcceptanceWorld, html: string, scenario: 
   fixture.prepared = false;
   fixture.resolutionError = undefined;
   try {
-    const verify = compileDesignContractBuild(fixture.contracts, fixture.declaredTags && { tags: fixture.declaredTags });
+    const verify = compileDesignContractBuild(fixture.contracts, fixture.declaredTags && { tags: fixture.declaredTags, contexts: fixture.contexts });
     const page = await world.openBrowser();
     fixture.checks = await verify(page, [{
       context: { scenario, tags },
@@ -136,4 +137,23 @@ Then('the failing check reports {string}', function (this: AcceptanceWorld, mess
   const failures = fixtures.get(this)!.checks.filter(check => !check.passed);
   assert.equal(failures.length, 1);
   assert.ok(failures[0].message.includes(message), failures[0].message);
+});
+
+Then('contract resolution fails before view preparation and reports {string}', function (this: AcceptanceWorld, message: string) {
+  const fixture = fixtures.get(this)!;
+  assert.equal(fixture.prepared, false);
+  assert.ok(fixture.resolutionError, 'Expected contract resolution to fail');
+  assert.ok(fixture.resolutionError.message.toLowerCase().includes(message.toLowerCase()), fixture.resolutionError.message);
+});
+
+Given('the publisher catalog includes a context tagged {word} and {word}', function (this: AcceptanceWorld, one: string, two: string) {
+  const fixture = fixtures.get(this)!;
+  fixture.declaredTags = [one, two];
+  fixture.contexts = [{ tags: [one, two] }];
+});
+
+Given('the publisher catalog has separate contexts tagged {word} and {word}', function (this: AcceptanceWorld, one: string, two: string) {
+  const fixture = fixtures.get(this)!;
+  fixture.declaredTags = [one, two];
+  fixture.contexts = [{ tags: [one] }, { tags: [two] }];
 });

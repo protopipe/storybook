@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { compileDesignContracts, type DesignCheck, type DesignContract, type DesignContext } from './design-contracts.ts';
+import { compileDesignContracts, type DesignCatalog, type DesignCheck, type DesignContract, type DesignContext } from './design-contracts.ts';
 
 export interface DesignBuildView {
   context: DesignContext;
@@ -27,7 +27,7 @@ export class DesignContractBuildError extends Error {
  */
 export function compileDesignContractBuild(
   contracts: DesignContract[],
-  catalog?: { tags: readonly string[] },
+  catalog?: DesignCatalog,
 ) {
   const hasAssertions = contracts.some(contract => contract.source !== undefined);
   const check = compileDesignContracts(contracts, catalog);

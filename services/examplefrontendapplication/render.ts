@@ -34,7 +34,10 @@ async function render() {
     { tag: 'desktop', viewport: { width: 1440, height: 1000 } },
     { tag: 'mobile', viewport: { width: 390, height: 844 } },
   ];
-  const verify = compileDesignContractBuild(contracts, { tags: contexts.map(({ tag }) => tag) });
+  const verify = compileDesignContractBuild(contracts, {
+    tags: contexts.map(({ tag }) => tag),
+    contexts: contexts.map(({ tag }) => ({ tags: [tag] })),
+  });
   const prepared = prepareCockpitBuild();
   if (contracts.some(contract => contract.source !== undefined)) {
     const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH });

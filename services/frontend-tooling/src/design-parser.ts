@@ -1,3 +1,5 @@
+import { resolveComparisons } from './design-comparisons.ts';
+
 type Property = 'font size' | 'width' | 'height' | 'padding';
 type Bound = 'at least' | 'at most' | 'exactly';
 
@@ -22,14 +24,15 @@ export type GroupItem = Comparison | Selection
   | { kind: 'member'; axis: Axis; edge: Edge; rules: Rule[] }
   | { kind: 'edge'; edge: Edge; items: GroupItem[] };
 
-export type Rule =
+export type Rule = { sources?: string[] } & (
   | Selection
   | { kind: 'filter'; when?: string; tag?: string; rules: Rule[] }
   | { kind: 'count'; name: string; minimum: number }
   | { kind: 'group'; name: string; axis?: Axis; items: GroupItem[] }
-  | { kind: 'measure'; property: Property; bound: Bound; pixels: number };
+  | { kind: 'measure'; property: Property; bound: Bound; pixels: number }
+);
 
-interface Line {
+export interface Line {
   number: number;
   indent: number;
   text: string;
@@ -69,7 +72,10 @@ interface Declaration {
 }
 
 /** Collect declarations before binding references, including unused and conditional ones. */
-export function parseDesigns(contracts: { id: string; source?: string }[], tags?: readonly string[]) {
+export function parseDesigns(
+  contracts: { id: string; source?: string }[], tags?: readonly string[],
+  contexts?: readonly { tags: readonly string[] }[],
+) {
   const declarations = new Map<string, Map<string, Declaration>>();
   const designs = contracts.map(({ id, source }) => {
     if (declarations.has(id)) throw new Error(`Duplicate design identifier "${id}"`);
@@ -114,7 +120,16 @@ export function parseDesigns(contracts: { id: string; source?: string }[], tags?
   for (const local of declarations.values()) {
     for (const declaration of local.values()) resolve(declaration);
   }
-  return designs.map(({ id, items }) => ({ id, rules: parseRules(id, items, lookup, tags) }));
+  const inputs = designs.map(({ id, items }) => {
+    const comparisons: { name: string; line: Line }[] = [];
+    const direct = items.filter(line => {
+      const match = /^is +similar +to +"([^"]+)"$/i.exec(line.text);
+      if (match) comparisons.push({ name: match[1], line });
+      return !match;
+    });
+    return { id, comparisons, rules: parseRules(id, direct, lookup, tags) };
+  });
+  return resolveComparisons(inputs, contracts.filter(item => item.source !== undefined).map(item => item.id), contexts);
 }
 
 function parseRules(
@@ -211,7 +226,10 @@ function parseRules(
   }
   function application(text: string): Rule[] | undefined {
     const ref = /^follows? +"([^"]+)"(?: +of +"([^"]+)")?$/i.exec(text);
-    return ref ? lookup(ref[2] ?? id, ref[1]) : undefined;
+    if (!ref) return undefined;
+    const design = ref[2] ?? id;
+    const source = `"${ref[1]}" of "${design}"`;
+    return lookup(design, ref[1]).map(rule => ({ ...rule, sources: [source, ...rule.sources ?? []] }));
   }
   return items.flatMap(statement);
 }

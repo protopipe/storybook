@@ -97,6 +97,10 @@ to the Page. At that view, the full pointer interaction area must be reachable.
 `when "Scenario"` is the scenario filter.
 
 Each comparison contributes its resolved requirements after its own exceptions.
+When the build supplies a publisher catalog of context combinations, compare
+conditional numeric requirements in the combinations where they can apply
+together. A scenario filter within an ordinary part uses its owning component's
+scenario. Entering a registered component changes the scenario scope.
 All applicable assertions must be satisfied together. A contradiction blocks
 the contract. Separate scopes or mutually exclusive conditions can carry
 different requirements. The order of comparisons grants no precedence.

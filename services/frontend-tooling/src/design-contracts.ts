@@ -14,6 +14,7 @@ export interface DesignContext {
 
 export interface DesignCatalog {
   tags: readonly string[];
+  contexts?: readonly { tags: readonly string[] }[];
 }
 
 export interface DesignCheck {
@@ -32,7 +33,7 @@ export async function checkDesignContracts(
 }
 
 export function compileDesignContracts(contracts: DesignContract[], catalog?: DesignCatalog) {
-  const designs = parseDesigns(contracts, catalog?.tags);
+  const designs = parseDesigns(contracts, catalog?.tags, catalog?.contexts);
   const ids = designs.map(design => design.id);
   return async (page: Page, context: DesignContext): Promise<DesignCheck[]> => {
     const objects = await readObjects(page, ids);

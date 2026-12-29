@@ -230,5 +230,12 @@ evaluated within each group. Equal spacing compares gaps on the axis defined
 by the grouping. The non-overlap assertion also works on an ungrouped
 collection. Unsupported statements cause a syntax error.
 
-Artifact discovery and packaging integration, comparisons and exceptions,
+Design comparisons resolve before browser preparation. The adapter supports
+multiple compatible templates, numeric replacements at the template root,
+source-qualified root exceptions and omission of supported root assertions
+or ruleset contributions. An exception applies only to its comparison.
+The publisher catalog can provide the context tag combinations used for
+conflict checks.
+
+Artifact discovery and packaging integration, nested exception targeting,
 scroll and interaction assertions, and full adapter conformance are future work.

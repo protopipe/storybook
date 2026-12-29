@@ -547,3 +547,30 @@ The focused column and spacing cases went from red to green. The full run
 passed 32 Node and 26 Playwright tests. After the layout direction correction,
 the independent review approved the grouping changes and the repeated
 TypeScript and Cucumber checks passed all 53 scenarios and 353 steps.
+
+### Comparison and exception continuation
+
+The executable feature now covers whole-design comparisons through lexical
+rulesets, multiple templates, static bounds conflicts and comparison cycles.
+Root exceptions support guarded and unguarded numeric replacements, optional
+source qualification, omission of supported predicates and omission of entire
+ruleset contributions. The tests keep direct variant and child guarantees
+active and cover two paths to the same ruleset origin.
+
+The first focused example exposed the unsupported comparison statement and
+passed after resolution was connected. The Cockpit CLI also rejected a
+guarded exception expecting 44px after the template had changed to 48px.
+Sol identified two false conflicts during resolution. The fixes distinguish
+authoritative context combinations from selected contexts and keep a
+scenario attached to its owning component when a selector enters an
+ordinary part. Sol approved the corrected root-comparison scope.
+
+Nested edits inside object paths and filters remain a grammar proposal. The
+static numeric conflict check covers ordinary object selections and
+filters. Assertions within ordered visual selections still run against the
+rendered view.
+
+The full TypeScript and build checks passed, together with 32 Node checks,
+76 Cucumber scenarios and 548 steps, and 26 Playwright regressions. The
+executable DSL feature contains 49 scenarios, including 23 new comparison
+and exception cases.
