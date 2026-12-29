@@ -1,4 +1,5 @@
-import type { Page } from '@playwright/test';
+import { readVisibility, type Visibility } from './design-surfaces.ts';
+import type { CDPSession, Page } from '@playwright/test';
 import type { Observation } from './design-parser.ts';
 
 export type Landing = 'top' | 'bottom' | number;
@@ -6,6 +7,7 @@ export type UnsupportedObservation = Extract<Observation, 'visible' | 'partially
 
 export interface RenderedObject {
   names: string[];
+  visibility: Visibility;
   index: number;
   hasBox: boolean;
   activation: 'enabled' | 'disabled' | null;
@@ -43,28 +45,13 @@ export function observe(
   return inside;
 }
 
-export async function readObjects(page: Page, ids: string[], steps: Landing[] = []): Promise<RenderedObject[]> {
-  // Snapshot all observations at the same native landing position. No assertion
-  // can move the page or leave a nested scroll container positioned for a sibling.
-  const snapshot = await page.evaluate(({ ids, steps }) => {
-    const elements = [...document.querySelectorAll('[class]')];
-    const original = { left: scrollX, top: scrollY };
-    const offsets = new Map<Element, { left: number; top: number }>();
-    try {
-      for (const step of steps) {
-        if (typeof step === 'number') {
-          const target = elements[step];
-          for (let parent = target.parentElement; parent; parent = parent.parentElement) {
-            if (!offsets.has(parent)) offsets.set(parent, { left: parent.scrollLeft, top: parent.scrollTop });
-          }
-          target.scrollIntoView({ behavior: 'instant', block: 'start', inline: 'nearest' });
-        } else {
-          // BackCompat can have no scrollingElement. The browser clamps
-          // the requested document height to its actual maximum scroll.
-          const top = step === 'top' ? 0 : Math.max(document.documentElement.scrollHeight, document.body?.scrollHeight ?? 0);
-          window.scrollTo({ top, behavior: 'instant' });
-        }
-      }
+export async function readObjects(
+  page: Page, ids: string[], steps: Landing[] = [], visibilitySession?: CDPSession,
+): Promise<RenderedObject[]> {
+  const landing = steps.length ? await prepareLanding(page, steps) : undefined;
+  try {
+    const snapshot = await page.evaluate(ids => {
+      const elements = [...document.querySelectorAll('[class]')];
       // client dimensions exclude space reserved for classic scrollbars.
       const viewport = document.compatMode === 'BackCompat' && document.body ? document.body : document.documentElement;
       const controlRoles = new Set([
@@ -114,18 +101,57 @@ export async function readObjects(page: Page, ids: string[], steps: Landing[] = 
           padding: [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft].map(parseFloat),
         };
       });
-    } finally {
-      for (const [element, offset] of offsets) {
+    }, ids);
+    const visibility = visibilitySession ? await readVisibility(page, visibilitySession) : [];
+    const objects: RenderedObject[] = snapshot.map((item, index) => ({
+      ...item, visibility: visibility[index] ?? null, children: [],
+    }));
+    snapshot.forEach(({ parent }, index) => {
+      if (parent != null) objects[parent].children.push(objects[index]);
+    });
+    return objects;
+  } finally {
+    if (landing) await page.evaluate(({ original, offsets }) => {
+      const elements = document.querySelectorAll('*');
+      for (const [index, offset] of offsets) {
+        const element = elements[index];
         if (element.scrollLeft !== offset.left || element.scrollTop !== offset.top)
           element.scrollTo({ ...offset, behavior: 'instant' });
       }
       if (scrollX !== original.left || scrollY !== original.top)
         window.scrollTo({ ...original, behavior: 'instant' });
+    }, landing);
+  }
+}
+
+function prepareLanding(page: Page, steps: Landing[]) {
+  return page.evaluate(steps => {
+    const elements = [...document.querySelectorAll('*')];
+    const targets = elements.filter(element => element.hasAttribute('class'));
+    const indices = new Map(elements.map((element, index) => [element, index]));
+    const original = { left: scrollX, top: scrollY };
+    const offsets = new Map<number, { left: number; top: number }>();
+    try {
+      for (const step of steps) {
+        if (typeof step === 'number') {
+          const target = targets[step];
+          for (let parent = target.parentElement; parent; parent = parent.parentElement) {
+            const index = indices.get(parent)!;
+            if (!offsets.has(index)) offsets.set(index, { left: parent.scrollLeft, top: parent.scrollTop });
+          }
+          target.scrollIntoView({ behavior: 'instant', block: 'start', inline: 'nearest' });
+        } else {
+          // BackCompat can have no scrollingElement. The browser clamps
+          // the requested document height to its actual maximum scroll.
+          const top = step === 'top' ? 0 : Math.max(document.documentElement.scrollHeight, document.body?.scrollHeight ?? 0);
+          window.scrollTo({ top, behavior: 'instant' });
+        }
+      }
+      return { original, offsets: [...offsets] };
+    } catch (error) {
+      for (const [index, offset] of offsets) elements[index].scrollTo({ ...offset, behavior: 'instant' });
+      window.scrollTo({ ...original, behavior: 'instant' });
+      throw error;
     }
-  }, { ids, steps });
-  const objects: RenderedObject[] = snapshot.map(item => ({ ...item, children: [] }));
-  snapshot.forEach(({ parent }, index) => {
-    if (parent != null) objects[parent].children.push(objects[index]);
-  });
-  return objects;
+  }, steps);
 }

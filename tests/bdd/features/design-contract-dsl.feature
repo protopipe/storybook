@@ -1820,10 +1820,10 @@ Feature: Verify design guarantees in a composed page
       When the composition build checks the Default scenario
       Then the browser adapter reports unsupported "clickable" for Checkout in Default
 
-    Scenario Outline: Visibility cannot be inferred from the viewport
+    Scenario Outline: Unsupported paint geometry still requires a capability error
       Given the rendered composition is
         """
-        <main class="Checkout"><button class="buyButton">Buy</button></main>
+        <main class="Checkout"><button class="buyButton" style="clip-path: circle(40%)">Buy</button></main>
         """
       And the Checkout design is
         """
@@ -1883,3 +1883,141 @@ Feature: Verify design guarantees in a composed page
       When the composition build checks the Default scenario
       Then the build passes
       And the Checkout check on buyButton passes
+
+  @visibility
+  Rule: Visibility observes clipping and paint independently of the viewport
+
+    Example: A carousel clips a card outside the viewport
+      Given the rendered composition is
+        """
+        <style>body { margin: 0; }</style>
+        <main class="Catalog" style="padding-top: 1600px">
+          <section style="width: 25px; overflow: hidden">
+            <div class="card" style="width: 100px; height: 40px; background: red"></div>
+          </section>
+          <div class="complete" style="width: 100px; height: 40px; background: red"></div>
+        </main>
+        """
+      And the Catalog design is
+        """
+        Design of "Catalog"
+          its "card"
+            outside viewport
+            partially visible
+          its "complete"
+            outside viewport
+            visible
+            fully visible
+        """
+      When the composition build checks the Default scenario
+      Then the build passes
+      And the Catalog checks on card include 2 passes and 0 failures
+      And the Catalog checks on complete include 3 passes and 0 failures
+
+    Scenario Outline: A later painted overlay can obscure the button
+      Given the rendered composition is
+        """
+        <style>
+          body { margin: 0; }
+          button { position: absolute; left: 20px; top: 20px; width: 100px; height: 40px; }
+          aside { position: absolute; z-index: 2; left: 20px; top: 20px; height: 40px; <paint> }
+        </style>
+        <main class="Checkout"><button class="buyButton">Buy</button></main>
+        <aside></aside>
+        """
+      And the Checkout design is
+        """
+        Design of "Checkout"
+          its "buyButton"
+            visible
+            fully visible
+            partially visible
+        """
+      When the composition build checks the Default scenario
+      Then the build fails with <failures> failed checks
+      And the Checkout checks on buyButton include <passes> passes and <failures> failures
+
+      Examples:
+        | paint                                                  | passes | failures |
+        | width: 45px; background: black; pointer-events: none;   | 1      | 2        |
+        | width: 100px; background: black; pointer-events: none;  | 0      | 3        |
+        | width: 100px; background: transparent;                 | 2      | 1        |
+
+    Example: A hidden target has no visible area
+      Given the rendered composition is
+        """
+        <main class="Checkout" style="opacity: 0"><button class="buyButton">Buy</button></main>
+        """
+      And the Checkout design is
+        """
+        Design of "Checkout"
+          its "buyButton"
+            visible
+            partially visible
+        """
+      When the composition build checks the Default scenario
+      Then the build fails with 2 failed checks
+      And the Checkout checks on buyButton include 0 passes and 2 failures
+
+    Example: Separate opaque overlays can cover the entire button together
+      Given the rendered composition is
+        """
+        <style>
+          body { margin: 0; }
+          button { position: absolute; left: 20px; top: 20px; width: 100px; height: 40px; }
+          aside { position: absolute; top: 20px; width: 50px; height: 40px; background: black; z-index: 2; }
+        </style>
+        <main class="Checkout"><button class="buyButton">Buy</button></main>
+        <aside style="left: 20px"></aside><aside style="left: 70px"></aside>
+        """
+      And the Checkout design is
+        """
+        Design of "Checkout"
+          its "buyButton"
+            visible
+            partially visible
+        """
+      When the composition build checks the Default scenario
+      Then the build fails with 2 failed checks
+      And the Checkout checks on buyButton include 0 passes and 2 failures
+
+    Example: Generated content can paint above its host
+      Given the rendered composition is
+        """
+        <style>
+          button { position: absolute; left: 20px; top: 20px; width: 100px; height: 40px; }
+          aside::after { content: ''; position: absolute; inset: 0; background: black; z-index: 2; }
+        </style>
+        <main class="Checkout"><button class="buyButton">Buy</button></main>
+        <aside></aside>
+        """
+      And the Checkout design is
+        """
+        Design of "Checkout"
+          its "buyButton"
+            visible
+        """
+      When the composition build checks the Default scenario
+      Then the browser adapter reports unsupported "visible" for Checkout in Default
+
+    Example: A partly covered transparent box does not prove that its label is shown
+      Given the rendered composition is
+        """
+        <style>
+          button {
+            position: absolute; left: 20px; top: 20px; width: 100px; height: 40px;
+            appearance: none; background: none; border: none; padding: 0; text-align: left;
+          }
+          aside { position: absolute; left: 20px; top: 20px; width: 50px; height: 40px; background: black; z-index: 2; }
+        </style>
+        <main class="Checkout"><button class="buyButton">Buy</button></main>
+        <aside></aside>
+        """
+      And the Checkout design is
+        """
+        Design of "Checkout"
+          its "buyButton"
+            partially visible
+        """
+      When the composition build checks the Default scenario
+      Then the browser adapter reports unsupported "partially visible" for Checkout in Default

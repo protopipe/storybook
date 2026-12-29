@@ -253,13 +253,21 @@ Custom controls require a recognized first role token. These assertions
 observe activation state independently of the viewport and dispatch no
 input.
 
-The language accepts `visible`, `fully visible`, `partially visible`, and
-`clickable`. Both spellings of full visibility resolve to the same
-assertion, including in comparison exceptions. When an observation applies
-to a rendered target, the current browser adapter aborts the build with a
-capability error for the owning contract and scenario. The build returns no
-assertion results on that path. Context and scenario filters and scoped
+The two spellings of full visibility resolve to the same assertion,
+including in comparison exceptions. For rectangular layouts, Chromium
+supplies the clipping rectangle through an intersection observer. An expanded
+observer root removes the viewport boundary while preserving nested clipping
+at the prepared scroll position. The adapter subtracts the union of proven
+opaque covers using Chromium's paint order. An overlay can obscure the
+target even if it accepts no pointer input. A completely transparent,
+unpainted overlay leaves visual visibility unchanged.
+
+An applicable observation with insufficient browser evidence aborts the build
+with a capability error for the owning contract and scenario. Examples include
+ambiguous paint order, effects that alter the paint shape, untracked paint
+layers, and fractional cover edges without pixel alignment. The build returns
+no assertion results on that path. Context and scenario filters and scoped
 selection determine applicability.
 
 Artifact discovery and packaging integration, full-area pointer hit testing,
-visual visibility evaluation, and full adapter conformance are future work.
+general paint occlusion, and full adapter conformance are future work.

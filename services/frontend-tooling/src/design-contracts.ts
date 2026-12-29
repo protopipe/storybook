@@ -43,16 +43,33 @@ export async function checkDesignContracts(
 export function compileDesignContracts(contracts: DesignContract[], catalog?: DesignCatalog) {
   const designs = parseDesigns(contracts, catalog?.tags, catalog?.contexts);
   const ids = designs.map(design => design.id);
+  const needsVisibility = designs.some(design => hasVisibility(design.rules));
   return async (page: Page, context: DesignContext): Promise<DesignCheck[]> => {
-    const objects = await readObjects(page, ids);
-    const checks: DesignCheck[] = [];
-    for (const { id, rules } of designs) {
-      for (const root of objects.filter(object => object.names.includes(id))) {
-        checks.push(...await evaluateInstance(root, id, rules, context, objects, steps => readObjects(page, ids, steps)));
+    const session = needsVisibility && page.context().browser()?.browserType().name() === 'chromium'
+      ? await page.context().newCDPSession(page) : undefined;
+    try {
+      const prepare = (steps: Landing[]) => readObjects(page, ids, steps, session);
+      const objects = await prepare([]);
+      const checks: DesignCheck[] = [];
+      for (const { id, rules } of designs) {
+        for (const root of objects.filter(object => object.names.includes(id))) {
+          checks.push(...await evaluateInstance(root, id, rules, context, objects, prepare));
+        }
       }
+      return checks;
+    } finally {
+      await session?.detach();
     }
-    return checks;
   };
+}
+
+function hasVisibility(items: (Rule | GroupItem)[]): boolean {
+  return items.some(item => {
+    if (item.kind === 'observe') return item.predicate === 'visible' || item.predicate === 'partially visible';
+    if ('rules' in item) return hasVisibility(item.rules);
+    if ('items' in item) return hasVisibility(item.items);
+    return false;
+  });
 }
 
 async function evaluateInstance(
@@ -102,10 +119,13 @@ async function evaluateInstance(
         else await evaluate(scope, object, rule.rules, owner);
       } else if (rule.kind === 'observe') {
         const { predicate } = rule;
-        if (predicate === 'visible' || predicate === 'partially visible' || predicate === 'clickable') {
+        const pass = () => {
+          if (predicate === 'visible' || predicate === 'partially visible') {
+            if (scope.visibility !== null) return scope.visibility === (predicate === 'visible' ? 'full' : 'partial');
+          } else if (predicate !== 'clickable') return observe(predicate, scope, initial[scope.index]);
           throw new DesignAdapterCapabilityError(predicate, contract, owner.scenario ?? context.scenario);
-        }
-        const passed = observe(predicate, scope, initial[scope.index]);
+        };
+        const passed = pass();
         report(owner, object, passed, `${object} ${passed ? 'is' : 'is not'} ${rule.predicate}.`);
       } else if (rule.kind === 'measure') {
         const values = [scope[rule.property]].flat();

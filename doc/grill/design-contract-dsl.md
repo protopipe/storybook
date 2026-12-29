@@ -660,3 +660,21 @@ occlusion, and sampled pointer hit tests can miss blocked areas.
 TypeScript, the workspace build, 32 Node tests and the complete Cucumber
 run passed. The Chromium run executed 112 scenarios and 832 steps,
 including six new capability scenarios.
+
+### Chromium visibility in rectangular layouts
+
+Chromium computes the clip rectangle with an expanded intersection-observer
+root, preserving the layout and scroll positions. The adapter uses browser
+paint order and the union of known opaque rectangular covers to classify
+full, partial and absent visibility. It treats a transparent unpainted
+overlay independently from its pointer behavior. The observation rejects
+ambiguous paint, including generated layers, nonrectangular clipping,
+ambiguous fractional covers and partial exposure that does not establish
+visible paint on the exposed part of the target.
+
+The first browser run exposed an injected TypeScript transform helper in the
+serialized observer. The corrected callback ran in Chromium. Sol verified
+30 visibility cases and five scroll restoration probes. The focused build
+and regression run passed 26 Cucumber scenarios and 191 steps.
+The final type check and all eight focused visibility scenarios with 55
+steps passed after the text-exposure regression was added.
