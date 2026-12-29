@@ -111,6 +111,17 @@ entries:
       resources: []
       branches:
         - main
+  a_status-value_sf4e231cf2042:
+    - version: sf4e231cf2042
+      kind: rfa
+      level: atom
+      main: component.rfa.json
+      url: packages/a_status-value_sf4e231cf2042/sf4e231cf2042.tgz
+      digest: 2000cd0f3f5e4a90b22f6764e4e478d3884ee108cd6cafd0e3ee89bee2c25d08
+      size: 1081
+      resources: []
+      branches:
+        - feature/design-contract-dsl
   a_status-value_sfe55ba0d90e0:
     - version: sfe55ba0d90e0
       kind: rfa
@@ -232,6 +243,17 @@ entries:
       resources: []
       branches:
         - main
+  m_status-row_sf4e231cf2042:
+    - version: sf4e231cf2042
+      kind: rfa
+      level: molecule
+      main: component.rfa.json
+      url: packages/m_status-row_sf4e231cf2042/sf4e231cf2042.tgz
+      digest: faeb25600d6717140e27811e856a1adc54c0bd5e93f71f1513455c2dd81379cd
+      size: 1288
+      resources: []
+      branches:
+        - feature/design-contract-dsl
   m_status-row_sfe55ba0d90e0:
     - version: sfe55ba0d90e0
       kind: rfa
@@ -364,6 +386,17 @@ entries:
       resources: []
       branches:
         - main
+  o_strategy-card_sf4e231cf2042:
+    - version: sf4e231cf2042
+      kind: rfa
+      level: organism
+      main: component.rfa.json
+      url: packages/o_strategy-card_sf4e231cf2042/sf4e231cf2042.tgz
+      digest: f4ada4d75ace6a75e1205bcc20315532684b9b12d1726767ba1ece5a466d1af4
+      size: 2313
+      resources: []
+      branches:
+        - feature/design-contract-dsl
   o_strategy-card_sfe55ba0d90e0:
     - version: sfe55ba0d90e0
       kind: rfa
@@ -496,6 +529,17 @@ entries:
       resources: []
       branches:
         - main
+  o_trend_sf4e231cf2042:
+    - version: sf4e231cf2042
+      kind: rfa
+      level: organism
+      main: component.rfa.json
+      url: packages/o_trend_sf4e231cf2042/sf4e231cf2042.tgz
+      digest: 64150f973cb54b25c970d5390dce7f6647a3a6a6d34b02f3c96f39ec53983b7f
+      size: 1535
+      resources: []
+      branches:
+        - feature/design-contract-dsl
   o_trend_sfe55ba0d90e0:
     - version: sfe55ba0d90e0
       kind: rfa
@@ -793,6 +837,32 @@ entries:
           size: 1159
       branches:
         - main
+  p_cockpit_sf4e231cf2042:
+    - version: sf4e231cf2042
+      kind: rfa
+      level: page
+      main: component.rfa.json
+      url: packages/p_cockpit_sf4e231cf2042/sf4e231cf2042.tgz
+      digest: 22b6008376a085245c9af5def010a151ce34f70f1faf806f2c29918bde9deadb
+      size: 12032
+      resources:
+        - source: css/p_cockpit_sf4e231cf2042.css
+          kind: css
+          url: cdn/css/p_cockpit_sf4e231cf2042.css
+          sha256: 5fba82ed1a76d7f088a3ff37fbc303539f2855a0470e0a732f479ba5a0ddeaf7
+          size: 13671
+        - source: images/protopipe-logo-color-full.svg
+          kind: image
+          url: cdn/images/p_cockpit_sf4e231cf2042/protopipe-logo-color-full.svg
+          sha256: f7448c53428b1a35b323abb752d9aece25b36da54657154914e290490db43da6
+          size: 321
+        - source: images/protopipe-logo-color-small.svg
+          kind: image
+          url: cdn/images/p_cockpit_sf4e231cf2042/protopipe-logo-color-small.svg
+          sha256: e2ee749614fb07426276009ec7b479ac71a780d05bec3b63c5e6648263baa738
+          size: 1159
+      branches:
+        - feature/design-contract-dsl
   p_cockpit_sfe55ba0d90e0:
     - version: sfe55ba0d90e0
       kind: rfa
