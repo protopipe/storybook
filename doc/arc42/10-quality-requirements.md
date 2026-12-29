@@ -183,11 +183,11 @@ These are acceptance targets for [ADR 0020](../adr/0020-declare-design-contracts
 | A rendered grandchild breaks a design guarantee and its parent has no contract | The integration build fails for the affected instance. |
 | A valid mobile rule has no matching context in a desktop integration | The build reports the rule as untested. |
 | A sticky header blocks part of an enabled button at the declared scroll position | Clickability fails at that position. |
-| An adapter omits a scenario from the conformance suite for its version | The adapter fails conformance. |
+| The Playwright adapter cannot determine the result of an applicable observation | The build reports a capability error. |
 | A selected experimental variant passes its own contract but breaks a Page invariant | The Page invariant fails the integration build. |
 
-Run the full adapter conformance suite before declaring support for a DSL
-version. Use the same declared scenario and context inputs locally and in CI.
+Run the executable design-contract scenarios against the Playwright reference
+adapter. Use the same declared scenario and context inputs locally and in CI.
 Measure integration build overhead on representative nested compositions before
 setting a latency budget. Include scenario, context and scroll position counts
 when recording timings.

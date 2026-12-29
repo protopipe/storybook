@@ -28,7 +28,7 @@ services:
     profiles:
     - frontend
   storybook:
-    image: node:24-bookworm-slim
+    image: mcr.microsoft.com/playwright:v1.66.1-noble
     working_dir: /workspace
     volumes:
     - .:/workspace:Z
@@ -40,6 +40,8 @@ services:
       HOST: 0.0.0.0
       PORT: 3000
       STORYBOOK_DATA_DIR: /storybook-data
+      STORYBOOK_BASE_URL: ${STORYBOOK_BASE_URL:-http://localhost:3000}
+      STORYBOOK_DESIGN_REPLAY_DIR: ${STORYBOOK_DESIGN_REPLAY_DIR:-/storybook-data/design-checks}
     ports:
     - 3000:3000
     command:
@@ -108,7 +110,7 @@ services:
     profiles:
     - load
   build-artifacts:
-    image: node:24-bookworm-slim
+    image: mcr.microsoft.com/playwright:v1.66.1-noble
     working_dir: /workspace
     volumes:
     - .:/workspace:Z
@@ -116,6 +118,8 @@ services:
     - frontend-npm-cache:/npm-cache
     environment:
       npm_config_cache: /npm-cache
+      STORYBOOK_BASE_URL: ${STORYBOOK_BASE_URL:-http://localhost:3000}
+      STORYBOOK_DESIGN_REPLAY_DIR: ${STORYBOOK_DESIGN_REPLAY_DIR:-/workspace/services/storybook/.data/design-checks}
       PROTOPIPE_GIT_SHA: ${GITHUB_SHA:-}
       PROTOPIPE_RELEASE_VERSION: ${PROTOPIPE_RELEASE_VERSION:-}
       PROTOPIPE_BRANCH_REFS: ${PROTOPIPE_BRANCH_REFS:-}

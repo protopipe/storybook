@@ -89,18 +89,16 @@ requirements keep their literal threshold.
 
 Report a failed assertion in domain language and identify the affected instance.
 The browser adapter supplies a unique CSS selector as diagnostic metadata.
-Future Storybook links should reproduce the retained revision, scenario,
-context and scroll position using the configured Storybook base URL.
+Storybook links reproduce the retained revision, scenario, context and scroll
+position using the configured Storybook base URL.
 
-### Adapter conformance
+### Reference adapter
 
-Publish a language-independent formal grammar for adapters and editor plugins.
-Each adapter may implement the full translation in its own language. Protopipe
-defines the behavior through a versioned Cucumber conformance suite. An adapter
-must pass the complete suite for its target version. Missing support for any
-applicable assertion fails the build. A weaker approximation cannot satisfy
-an assertion. ADR 0010 remains the decision for Cockpit's existing browser
-tests. This ADR defines the portable design-contract model.
+Publish a language-independent formal grammar for the DSL and editor plugins.
+This project ships the Playwright adapter backed by Chromium. Its executable
+acceptance scenarios use Cucumber. Missing support for an applicable
+assertion fails the build. A weaker approximation cannot satisfy an
+assertion. ADR 0010 continues to govern Cockpit's independent browser tests.
 
 ## Consequences
 
@@ -110,11 +108,9 @@ small number of high-value checks and turn observed regressions into focused
 requirements. Changes to referenced rulesets can break dependent contracts
 during a dependency update.
 
-Independent adapters can serve different ecosystems. Each must reproduce the
-same scope, measurement and error semantics. An integration checks only its
-declared scenario and context coverage and explicit scroll views.
+An integration checks only its declared scenario and context coverage and
+explicit scroll views.
 
 The [grammar draft](../spec/design-contract-dsl.md) maps the proposed EBNF
 to the current Gherkin examples and records syntax choices for review.
-Executable conformance, diagnostic replay and measured performance targets
-remain design and delivery work.
+Measured performance targets remain design and delivery work.

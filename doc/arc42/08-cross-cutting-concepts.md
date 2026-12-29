@@ -279,5 +279,17 @@ An inconclusive check, such as a nonrectangular hit shape, an overlapping
 candidate with no proven blocker, or an independently interactive descendant,
 reports a capability error.
 
-Artifact discovery and packaging integration, general paint and pointer
-geometry, and full adapter conformance are future work.
+The Cockpit build discovers `index.design` beside selected component
+templates, including transitive children. It verifies a design against the
+browser roots of its owning artifact before emitting preview files or
+versioned packages. Package manifests identify the design file, its declared
+object and its checksum. The tooling can also read the verified design
+declarations from selected archives. The application controls the composition,
+scenarios and usage contexts supplied to the Playwright reference adapter.
+
+Failed checks in the Cockpit build record a static, content-addressed preview.
+The Storybook URL opens its recorded viewport and scroll landing and marks
+the instance. A CI server can serve the recording at a configured base URL.
+
+General paint and pointer geometry beyond the supported Chromium cases remain
+open.

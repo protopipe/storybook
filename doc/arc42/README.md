@@ -31,8 +31,9 @@ records static story execution and the boundary to production composition.
 
 ## Proposed design contract architecture
 
-[ADR 0020](../adr/0020-declare-design-contracts-for-component-composition.md) records the target design contract model, including transitive checks and
-polyglot adapter conformance. Chapters 1, 4, 8 and 10 describe its implications.
+[ADR 0020](../adr/0020-declare-design-contracts-for-component-composition.md)
+records the target design contract model, including transitive checks and
+the Playwright reference adapter. Chapters 1, 4, 8 and 10 describe its implications.
 
 ## Remaining design choices
 

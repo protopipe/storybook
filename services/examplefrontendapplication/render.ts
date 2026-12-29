@@ -1,10 +1,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { build, prepareCockpitBuild, root } from './src/build/cockpit.ts';
-import { compileDesignContractBuild } from '@protopipe/frontend-tooling/design-contract-build';
+import { build, root } from './src/build/cockpit.ts';
 import type { DesignContract } from '@protopipe/frontend-tooling/design-contracts';
-import { chromium } from '@playwright/test';
 
 const args = process.argv.slice(2);
 let state: string | undefined;
@@ -30,45 +28,7 @@ for (let index = 0; index < args.length; index++) {
   } else throw new Error(`Unknown argument: ${arg}`);
 }
 async function render() {
-  const contexts = [
-    { tag: 'desktop', viewport: { width: 1440, height: 1000 } },
-    { tag: 'mobile', viewport: { width: 390, height: 844 } },
-  ];
-  const verify = compileDesignContractBuild(contracts, {
-    tags: contexts.map(({ tag }) => tag),
-    contexts: contexts.map(({ tag }) => ({ tags: [tag] })),
-  });
-  const prepared = prepareCockpitBuild();
-  if (contracts.some(contract => contract.source !== undefined)) {
-    const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH });
-    try {
-      const page = await browser.newPage();
-      const origin = 'http://cockpit-build.test';
-      const documents = new Map(prepared.states.map(item => [`/cockpit/${item.id}.rfa.html`, item.html]));
-      const assetDirectory = path.join(root, 'src/pages/cockpit/assets');
-      const assets = new Map(fs.readdirSync(assetDirectory, { withFileTypes: true })
-        .filter(entry => entry.isFile())
-        .map(entry => [`/cockpit/assets/${encodeURIComponent(entry.name)}`, path.join(assetDirectory, entry.name)]));
-      await page.route(`${origin}/**`, async route => {
-        const pathname = new URL(route.request().url()).pathname;
-        const html = documents.get(pathname);
-        const asset = assets.get(pathname);
-        if (html !== undefined) await route.fulfill({ contentType: 'text/html; charset=utf-8', body: html });
-        else if (asset) await route.fulfill({ path: asset });
-        else await route.fulfill({ status: 404 });
-      });
-      await verify(page, prepared.states.flatMap(item => contexts.map(({ tag, viewport }) => ({
-        context: { scenario: item.name, tags: [tag] },
-        async prepare(view) {
-          await view.setViewportSize(viewport);
-          await view.goto(`${origin}/cockpit/${item.id}.rfa.html`);
-        },
-      }))));
-    } finally {
-      await browser.close();
-    }
-  }
-  const result = build({ state, prepared });
+  const result = await build({ state, contracts });
   console.log(`Built pure page RFA and ${result.states.length} validated states in ${result.pageDir}`);
 }
 await render();

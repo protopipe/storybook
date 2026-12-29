@@ -719,3 +719,23 @@ path prefix. Both opened and reloaded the recorded viewport and landing,
 confirmed the instance marker and refused a changed asset. Sol independently
 verified nested scroll restoration, named landing and invalid recording
 diagnostics against this static replay scope.
+
+### Selected component contracts and reference adapter scope
+
+The requester confirmed Playwright as the reference implementation for this
+delivery. The executable Cucumber scenarios verify that implementation.
+The grammar remains independent of the test framework.
+
+For the Cockpit reference, the compiler's selected tree supplies each optional
+`index.design`. Chromium validates the declared root for each rendered RFA,
+including transitive children. An equal number of matching class names elsewhere
+in the page cannot substitute for the actual RFA roots. Preview and artifact
+builds run this gate before exporting. Component archives identify the
+checksummed design file separately from the versioned RFA identity. The tooling
+can read verified contracts from a consumer's explicit archive selection.
+
+The focused suite covers discovery without CLI flags, a versioned archive and
+the equal-frequency parent/child scope regression. The malformed source and
+manifest probes verify failure before publication and compatibility with
+archives without design contracts. Sol independently verified the actual
+Cockpit roots across its three states and two viewports.

@@ -4,12 +4,25 @@ import { createHash } from 'node:crypto';
 import * as tar from 'tar';
 import { gunzipSync } from 'node:zlib';
 
+export interface DesignDeclaration {
+  name: string;
+  path: string;
+}
+
+export function designName(source: string): string {
+  const header = source.split(/\r?\n/).find(line => line.trim());
+  const name = header && /^Design +of +"([^"]+)"$/i.exec(header.trimEnd())?.[1];
+  if (!name || /\s/.test(name)) throw new Error('Expected Design of "CLASS" in component design contract');
+  return name;
+}
+
 export const fileKinds = ['css', 'javascript', 'typescript', 'image', 'font', 'media', 'template', 'contract', 'stubdata', 'preview', 'metadata'] as const;
 export type FileKind = typeof fileKinds[number];
 export interface ArtifactFile { path: string; kind: FileKind; sha256: string }
 export interface ArtifactManifest {
   schemaVersion: 1; id: string; version: string; kind: 'rfa';
   level: 'atom' | 'molecule' | 'organism' | 'template' | 'page'; cdnLayout?: 'component-id';
+  design?: DesignDeclaration;
   main: string; files: ArtifactFile[]; embeddedStyles?: boolean;
 }
 export const digest = (data: string | Buffer) => createHash('sha256').update(data).digest('hex');
@@ -44,12 +57,22 @@ export function parseManifest(data: Buffer | string): ArtifactManifest {
     if (file.path === 'artifact.manifest.json' || paths.has(file.path) || !fileKinds.includes(file.kind) || !/^[a-f0-9]{64}$/.test(file.sha256)) throw new Error(`Invalid artifact file: ${file.path}`);
     paths.add(file.path);
   }
+  if (m.design !== undefined) {
+    const declaration = m.design;
+    if (!declaration || typeof declaration.name !== 'string' || !declaration.name ||
+      !m.files.some(file => file.kind === 'contract' && file.path === declaration.path))
+      throw new Error('Invalid artifact design declaration');
+  } else if (paths.has('index.design')) throw new Error('Missing artifact design declaration');
   if (!paths.has(m.main)) throw new Error(`Missing main entry: ${m.main}`);
   return m;
 }
 function verifyFiles(manifest: ArtifactManifest, read: (file: string) => Buffer) {
   for (const file of manifest.files) {
-    if (digest(read(file.path)) !== file.sha256) throw new Error(`Artifact checksum mismatch: ${file.path}`);
+    const content = read(file.path);
+    if (manifest.design?.path === file.path &&
+      designName(new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(content)) !== manifest.design.name)
+      throw new Error(`Design name does not match declaration for ${manifest.id}`);
+    if (digest(content) !== file.sha256) throw new Error(`Artifact checksum mismatch: ${file.path}`);
   }
 }
 export function validateArtifactDirectory(directory: string): ArtifactManifest {
@@ -57,12 +80,13 @@ export function validateArtifactDirectory(directory: string): ArtifactManifest {
   verifyFiles(manifest, file => regularFile(directory, file));
   return manifest;
 }
-export function packageArtifact(options: {directory: string; output: string; id: string; version?: string; level: ArtifactManifest['level']; main: string; embeddedStyles?: boolean; cdnLayout?: 'component-id'; files: Array<{path: string; kind: FileKind}>}) {
+export function packageArtifact(options: {design?: DesignDeclaration; directory: string; output: string; id: string; version?: string; level: ArtifactManifest['level']; main: string; embeddedStyles?: boolean; cdnLayout?: 'component-id'; files: Array<{path: string; kind: FileKind}>}) {
   identifier(options.id);
   const files = [...options.files].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0).map(file => ({ ...file, sha256: digest(regularFile(options.directory, file.path)) }));
-  const definition = {schemaVersion: 1 as const, id: options.id, kind: 'rfa' as const, level: options.level, main: options.main, ...(options.embeddedStyles ? {embeddedStyles: true} : {}), ...(options.cdnLayout ? {cdnLayout: options.cdnLayout} : {}), files};
+  const definition = {schemaVersion: 1 as const, id: options.id, kind: 'rfa' as const, level: options.level, main: options.main, ...(options.design ? { design: options.design } : {}), ...(options.embeddedStyles ? {embeddedStyles: true} : {}), ...(options.cdnLayout ? {cdnLayout: options.cdnLayout} : {}), files};
   const manifest: ArtifactManifest = {...definition, version: options.version ?? digest(JSON.stringify(definition))};
   parseManifest(JSON.stringify(manifest));
+  if (manifest.design) verifyFiles(manifest, file => regularFile(options.directory, file));
   fs.writeFileSync(path.join(options.directory, 'artifact.manifest.json'), JSON.stringify(manifest, null, 2) + '\n');
   fs.mkdirSync(options.output, {recursive: true});
   const archive = path.join(options.output, `${manifest.id}-${manifest.version}.tgz`);

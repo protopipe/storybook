@@ -1,10 +1,20 @@
 # Getting started with design contracts
 
-This guide describes a proposed workflow. Storybook does not yet execute the DSL.
+The Cockpit integration build executes design contracts with Playwright.
+The context catalog and additional language examples below illustrate the
+broader design.
 
 **Use tests to strengthen the design.** Start with a few guarantees that
 protect important user tasks. Leave room to explore layouts in the Lab.
 Before adding a check, ask what would go wrong for a user if it failed.
+
+In Cockpit, put one `index.design` beside the component's `index.hbs` or
+`index.tsx`. Give the component one rendered root bearing the class named
+in `Design of`. For example, the `status-value` atom can declare
+`font size at least 12px` if its root carries the `status-value` class.
+The page build collects these files throughout the selected component tree.
+It checks each rendered instance in the page's named scenarios and contexts
+before exporting the preview or packaging a release.
 
 ## Start with the people using the application
 
@@ -117,15 +127,16 @@ integration can catch a recurrence. This leaves teams free to change the
 banner's dimensions and placement. The check covers this scroll position
 only.
 
-## Proposed failure message
+## Reopen a failed check
 
 ```text
 ProductPage › buyButton is not clickable.
 ```
 
-The goal is to include a link that reopens the failing view. Storybook
-does not yet support this replay. Configuring a shared Storybook address
-for CI reports is a future design consideration.
+The Cockpit build includes a link to the retained view. Open it in Storybook
+to recover the checked viewport, scenario and scroll landing. In CI, set
+`STORYBOOK_BASE_URL` to the shared Storybook address and make the recordings
+available in its replay directory. [Storybook replay setup](../services/storybook/README.md#replaying-design-contract-failures)
 
 ## Require an object when its absence matters
 

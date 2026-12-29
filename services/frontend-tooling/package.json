@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
+    "./design-artifacts": "./src/design-artifacts.ts",
     "./design-contracts": "./src/design-contracts.ts",
     "./design-contract-build": "./src/design-contract-build.ts",
     "./artifacts": "./src/artifacts.ts"

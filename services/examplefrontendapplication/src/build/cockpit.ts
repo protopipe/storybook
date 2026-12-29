@@ -3,6 +3,9 @@ import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
 import { createHash } from 'node:crypto';
+import { discoverDesignContracts } from '@protopipe/frontend-tooling/design-artifacts';
+import type { DesignContract } from '@protopipe/frontend-tooling/design-contracts';
+import { cockpitDesignGate } from './designs.ts';
 import { compileRfaTree } from '@protopipe/frontend-tooling';
 import { createHost, type Render } from '@protopipe/frontend-runtime';
 import { Ajv } from 'ajv';
@@ -62,46 +65,77 @@ export function cockpitTemplate() {
   return fs.readFileSync(pageTemplate, 'utf8').replace('<!-- cockpit styles -->', () => `<style>\n${cockpitStyles()}</style>`);
 }
 
-export function compileCockpitTree(version?: string) {
-  return compileRfaTree({id: 'pages/cockpit', sourceRoot: path.join(root, 'src'), pageTemplate, pageSource: cockpitTemplate(), artifactId: sourceId => {
-    if (!version) return sourceId === 'pages/cockpit' ? componentIds['pages/cockpit'] : sourceId;
-    const baseId = componentIds[sourceId as keyof typeof componentIds];
-    return baseId ? baseId.replace(/_v1$/, `_${version}`) : sourceId;
-  }});
+function compileComposition(version?: string) {
+  const sources = new Map<string, string>();
+  const tree = compileRfaTree({
+    id: 'pages/cockpit', sourceRoot: path.join(root, 'src'), pageTemplate, pageSource: cockpitTemplate(),
+    artifactId(sourceId) {
+      const baseId = componentIds[sourceId as keyof typeof componentIds];
+      const id = version && baseId ? baseId.replace(/_v1$/, `_${version}`)
+        : sourceId === 'pages/cockpit' ? pageId : sourceId;
+      sources.set(id, sourceId);
+      return id;
+    },
+  });
+  const page = version ? pageId.replace(/_v1$/, `_${version}`) : pageId;
+  return { tree, sources, page };
 }
 
-export function instantiate(tree: Map<string, string>) {
+export function compileCockpitTree(version?: string) {
+  return compileComposition(version).tree;
+}
+
+export function instantiate(tree: Map<string, string>, record?: (id: string, html: string) => void) {
   const registry = new Map<string, Render>();
-  for (const [id, source] of tree) registry.set(id, vm.runInNewContext(source, {}, { timeout: 5000 }));
+  for (const [id, source] of tree) {
+    const render: Render = vm.runInNewContext(source, {}, { timeout: 5000 });
+    registry.set(id, record ? (context, partials) => {
+      const html = render(context, partials);
+      record(id, html);
+      return html;
+    } : render);
+  }
   return createHost(registry);
 }
 
 function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 }
-export function prepareCockpitBuild() {
-  const tree = compileCockpitTree();
-  const render = instantiate(tree);
-  const states = story.states.map(item => {
-    const data = loadState(item.id);
-    const html = render(pageId, { data });
-    if (/<script\b/i.test(html)) throw new Error('Pure page RFA must not emit interaction scripts');
-    return { ...item, data, html };
+export async function prepareCockpitBuild(version?: string, contracts: DesignContract[] = []) {
+  const { tree, sources, page } = compileComposition(version);
+  const designs = discoverDesignContracts(path.join(root, 'src'), sources);
+  const verify = cockpitDesignGate(root, sources, designs, contracts);
+  const instances = new Map<string, string[]>();
+  const render = instantiate(tree, (id, html) => {
+    if (!designs.has(id)) return;
+    const outputs = instances.get(id) ?? [];
+    outputs.push(html);
+    instances.set(id, outputs);
   });
-  return { states, tree };
+  const states = story.states.map(item => {
+    instances.clear();
+    const data = loadState(item.id);
+    const html = render(page, { data });
+    if (/<script\b/i.test(html)) throw new Error('Pure page RFA must not emit interaction scripts');
+    return { ...item, data, html, instances: new Map(instances) };
+  });
+  await verify(states);
+  return { states, tree, sources, designs };
 }
 
-export function build({
-  output = path.join(root, 'dist'), state, prepared,
+export async function build({
+  output = path.join(root, 'dist'), state, contracts,
 }: {
   output?: string;
   state?: string;
-  prepared?: ReturnType<typeof prepareCockpitBuild>;
+  contracts?: DesignContract[];
 } = {}) {
   if (state && !story.states.some(item => item.id === state)) throw new Error(`Unknown cockpit state: ${state}`);
   // Always export all linked states; --state selects the entry page only.
-  const { states, tree } = prepared ?? prepareCockpitBuild();
-  const version = createHash('sha256').update(JSON.stringify([...tree])).digest('hex');
+  const { states, tree, designs } = await prepareCockpitBuild(undefined, contracts);
+  const hash = createHash('sha256').update(JSON.stringify([...tree]));
+  if (designs.size) hash.update(JSON.stringify([...designs]));
+  const version = hash.digest('hex');
   const pageDir = path.join(output, 'cockpit');
   for (const dir of ['assets', 'contracts', 'mocks']) fs.mkdirSync(path.join(pageDir, dir), { recursive: true });
   fs.cpSync(path.join(root, 'src/pages/cockpit/assets'), path.join(pageDir, 'assets'), { recursive: true });
@@ -111,14 +145,22 @@ export function build({
   }
   fs.rmSync(path.join(output, 'protopipe-abi.js'), {force: true});
   const registrations = [];
+  const designPaths: string[] = [];
   for (const [id, source] of tree) {
     const stem = id === pageId ? 'cockpit' : id;
     const record = stem + '.rfa.json';
     const script = 'assets/' + stem + '.rfa.js';
     fs.mkdirSync(path.dirname(path.join(pageDir, record)), {recursive:true});
     fs.mkdirSync(path.dirname(path.join(pageDir, script)), {recursive:true});
-    const revision = id === pageId ? version : createHash('sha256').update(source).digest('hex');
-    writeJson(record, {id, version: revision, source});
+    const design = designs.get(id);
+    const revision = id === pageId ? version : createHash('sha256')
+      .update(design ? JSON.stringify([source, design.source]) : source).digest('hex');
+    const designPath = `${stem}.design`;
+    if (design) {
+      fs.writeFileSync(path.join(pageDir, designPath), design.source);
+      designPaths.push(`cockpit/${designPath}`);
+    } else fs.rmSync(path.join(pageDir, designPath), { force: true });
+    writeJson(record, {id, version: revision, source, design: design && {name: design.id, path: designPath}});
     const register = `window.protopipeAbi.registerRfa(${JSON.stringify(id)}, ${source});
 `;
     fs.writeFileSync(path.join(pageDir, script), register);
@@ -153,7 +195,7 @@ export function build({
     components: [{ id: 'p_cockpit_v1', name: 'Executive Cockpit', kind: 'rfa', level: 'page',
       artifact: 'cockpit/cockpit.rfa.json', version, routeScope: '/cockpit/*',
       states: states.map(item => ({ id: item.id, name: item.name, preview: `cockpit/${item.id}.rfa.html`, input: `cockpit/mocks/${item.id}.json` })),
-      contracts: ['cockpit/contracts/cockpit-page.schema.json', 'cockpit/contracts/cockpit-visual.contract.json'],
+      contracts: ['cockpit/contracts/cockpit-page.schema.json', 'cockpit/contracts/cockpit-visual.contract.json', ...designPaths],
       internalTemplates: [...tree.keys()].filter(id => id !== pageId) }],
   }, null, 2)}\n`);
   fs.writeFileSync(path.join(output, 'index.html'), `<!doctype html><html lang="en"><meta charset="utf-8"><title>Cockpit stories</title><h1>Cockpit page RFA</h1><a href="./cockpit/${state || 'default'}.html">Open cockpit</a></html>\n`);

@@ -2167,3 +2167,33 @@ Feature: Verify design guarantees in a composed page
         """
       When the composition build checks the Default scenario
       Then the browser adapter reports unsupported "clickable" for Checkout in Default
+
+  @design-artifacts
+  Rule: The selected Cockpit component tree supplies its own design contracts
+
+    Example: A grandchild contract blocks the ordinary preview build without a flag
+      Given the Cockpit status value owns this design
+        """
+        Design of "status-value"
+          font size at least 900px
+        """
+      When I build the isolated Cockpit preview
+      Then the preview is rejected for the status value font size before export
+
+    Example: A selected component carries its design under a versioned artifact ID
+      Given the Cockpit status value owns this design
+        """
+        Design of "status-value"
+          font size at least 1px
+        """
+      When I package the isolated Cockpit release
+      Then the status value archive alone declares and contains the original design
+
+    Example: A grandchild cannot claim the equally frequent root of its parent
+      Given the Cockpit status value owns this design
+        """
+        Design of "status-row"
+          width at least 1px
+        """
+      When I build the isolated Cockpit preview
+      Then the preview is rejected for the status value claiming its parent's root
