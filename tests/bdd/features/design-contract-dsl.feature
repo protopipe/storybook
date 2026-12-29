@@ -344,3 +344,202 @@ Feature: Verify design guarantees in a composed page
       When the composition build checks the Default scenario
       Then the build fails with 1 failed check
       And the failing check reports "more than one row"
+
+  Rule: Grouping can select the first or last visual members
+
+    Example: The first card is checked separately in each column
+      Given the rendered composition is
+        """
+        <style>
+          .Grid { display: grid; grid-template-columns: 120px 120px; gap: 10px; }
+          .card { height: 40px; }
+        </style>
+        <section class="Grid">
+          <div class="card" style="grid-area: 2 / 1; width: 35px">Bottom left</div>
+          <div class="card" style="grid-area: 2 / 2; width: 35px">Bottom right</div>
+          <div class="card" style="grid-area: 1 / 2; width: 55px">Top right</div>
+          <div class="card" style="grid-area: 1 / 1; width: 45px">Top left</div>
+        </section>
+        """
+      And the Grid design is
+        """
+        Design of "Grid"
+          all "card" grouped by column
+            first "card"
+              width at least 44px
+        """
+      When the composition build checks the Default scenario
+      Then the build passes
+      And the Grid checks on card include 2 passes and 0 failures
+
+    Example: The first row uses visual order and the last row has its own checks
+      Given the rendered composition is
+        """
+        <style>
+          .Grid { display: grid; direction: rtl; grid-template-columns: 100px 100px; }
+          .card { height: 40px; justify-self: start; }
+        </style>
+        <section class="Grid">
+          <div class="card" style="grid-area: 2 / 1; width: 35px">Bottom right</div>
+          <div class="card" style="grid-area: 1 / 2; width: 50px">Top left</div>
+          <div class="card" style="grid-area: 1 / 1; width: 80px">Top right</div>
+        </section>
+        """
+      And the Grid design is
+        """
+        Design of "Grid"
+          all "card" grouped by row
+            first row
+              first "card"
+                width 80px
+              last "card"
+                width 50px
+            last row
+              each "card"
+                width 35px
+        """
+      When the composition build checks the Default scenario
+      Then the build passes
+      And the Grid checks on card include 3 passes and 0 failures
+
+    Example: A row uses the direction of its layout container
+      Given the rendered composition is
+        """
+        <section class="Grid" dir="ltr">
+          <div dir="rtl" style="display:flex">
+            <div class="card" style="width:80px; height:40px">Right</div>
+            <div class="card" style="width:50px; height:40px">Left</div>
+          </div>
+        </section>
+        """
+      And the Grid design is
+        """
+        Design of "Grid"
+          all "card" grouped by row
+            first "card"
+              width 80px
+        """
+      When the composition build checks the Default scenario
+      Then the build passes
+      And the Grid checks on card include 1 pass and 0 failures
+
+    Example: The last column follows right-to-left reading order
+      Given the rendered composition is
+        """
+        <style>
+          .Grid { display: grid; direction: rtl; grid-template-columns: 100px 100px; }
+          .card { height: 40px; }
+        </style>
+        <section class="Grid">
+          <div class="card" style="grid-column: 2; width: 60px">Left</div>
+          <div class="card" style="grid-column: 1; width: 80px">Right</div>
+        </section>
+        """
+      And the Grid design is
+        """
+        Design of "Grid"
+          all "card" grouped by column
+            last column
+              each "card"
+                width 60px
+        """
+      When the composition build checks the Default scenario
+      Then the build passes
+      And the Grid checks on card include 1 pass and 0 failures
+
+    Example: Empty groups do not make an implicit existence assertion
+      Given the rendered composition is
+        """
+        <section class="Grid"></section>
+        """
+      And the Grid design is
+        """
+        Design of "Grid"
+          all "card" grouped by row
+            first row
+              first "card"
+                width at least 44px
+            last "card"
+              height at least 44px
+        """
+      When the composition build checks the Default scenario
+      Then the build passes
+      And the Grid checks on card include 0 passes and 0 failures
+
+    Example: A card bridging two columns has no unique column
+      Given the rendered composition is
+        """
+        <style>
+          .Grid { position: relative; }
+          .card { position: absolute; width: 10px; height: 40px; }
+          #a { left: 0; top: 0; }
+          #b { left: 9px; top: 40px; }
+          #c { left: 18px; top: 80px; }
+        </style>
+        <section class="Grid">
+          <div class="card" id="a">A</div>
+          <div class="card" id="b">B</div>
+          <div class="card" id="c">C</div>
+        </section>
+        """
+      And the Grid design is
+        """
+        Design of "Grid"
+          all "card" grouped by column
+            first "card"
+              height at least 44px
+        """
+      When the composition build checks the Default scenario
+      Then the build fails with 1 failed check
+      And the failing check reports "more than one column"
+
+  Rule: Collective geometry uses the rendered edges of the selected objects
+
+    Scenario Outline: Column spacing compares vertical gaps between unequal heights
+      Given the rendered composition is
+        """
+        <style>
+          .Grid { position: relative; }
+          .card { position: absolute; width: 40px; }
+          #a { top: 0; height: 20px; }
+          #b { top: 30px; height: 30px; }
+          #c { top: <third top>px; height: 40px; }
+        </style>
+        <section class="Grid">
+          <div class="card" id="a">A</div>
+          <div class="card" id="b">B</div>
+          <div class="card" id="c">C</div>
+        </section>
+        """
+      And the Grid design is
+        """
+        Design of "Grid"
+          all "card" grouped by column
+            equally spaced
+        """
+      When the composition build checks the Default scenario
+      Then the Grid check on card <outcome>
+
+      Examples:
+        | third top | outcome |
+        | 70        | passes  |
+        | 71        | fails   |
+
+    Example: A collective non-overlap check rejects overlapping layout area
+      Given the rendered composition is
+        """
+        <style>
+          .Grid { display: grid; }
+          .card { grid-area: 1 / 1; width: 40px; height: 40px; }
+        </style>
+        <section class="Grid"><div class="card">A</div><div class="card">B</div></section>
+        """
+      And the Grid design is
+        """
+        Design of "Grid"
+          all "card"
+            not overlapping
+        """
+      When the composition build checks the Default scenario
+      Then the build fails with 1 failed check
+      And the failing check reports "overlap"

@@ -225,7 +225,10 @@ accepts explicit contract sources and class-based component boundaries.
 It validates those sources before rendering and checks the prepared views
 before exporting. Current coverage includes required and optional selectors,
 cardinality, measurements, usage tags, scenario filters, rulesets and geometric
-row checks. Unsupported statements cause a syntax error.
+row and column checks. Ordered selection uses visual reading order and is
+evaluated within each group. Equal spacing compares gaps on the axis defined
+by the grouping. The non-overlap assertion also works on an ungrouped
+collection. Unsupported statements cause a syntax error.
 
 Artifact discovery and packaging integration, comparisons and exceptions,
 scroll and interaction assertions, and full adapter conformance are future work.

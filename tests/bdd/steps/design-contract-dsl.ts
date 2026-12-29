@@ -96,12 +96,16 @@ Then('the build passes', function (this: AcceptanceWorld) {
 });
 
 Then(/^the (\w+) check on (\w+) (passes|fails)$/, function (this: AcceptanceWorld, contract: string, object: string, outcome: string) {
-  const checks = fixtures.get(this)!.checks.filter(check => check.contract === contract && check.object === object);
+  const fixture = fixtures.get(this)!;
+  assert.ifError(fixture.resolutionError);
+  const checks = fixture.checks.filter(check => check.contract === contract && check.object === object);
   assert.deepEqual(checks.map(check => check.passed), [outcome === 'passes']);
 });
 
 Then('the {word} checks on {word} include {int} pass(es) and {int} failure(s)', function (this: AcceptanceWorld, contract: string, object: string, passes: number, failures: number) {
-  const checks = fixtures.get(this)!.checks.filter(check => check.contract === contract && check.object === object);
+  const fixture = fixtures.get(this)!;
+  assert.ifError(fixture.resolutionError);
+  const checks = fixture.checks.filter(check => check.contract === contract && check.object === object);
   assert.equal(checks.filter(check => check.passed).length, passes);
   assert.equal(checks.filter(check => !check.passed).length, failures);
 });

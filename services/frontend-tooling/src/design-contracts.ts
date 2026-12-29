@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
-import { parseDesigns, type Rule } from './design-parser.ts';
+import { edgeGaps, edgeMembers, hasOverlap, visualGroups } from './design-groups.ts';
+import { parseDesigns, type GroupItem, type Rule } from './design-parser.ts';
 
 export interface DesignContract {
   id: string;
@@ -69,35 +70,60 @@ function evaluateInstance(root: RenderedObject, contract: string, rules: Rule[],
         });
         report(owner, object, passed, `${object} requires ${rule.property} ${rule.bound} ${rule.pixels}px and measured ${values.join('px, ')}px.`);
       } else {
-        evaluateSelection(matches(scope, rule.name), rule, owner);
+        const elements = matches(scope, rule.name);
+        if (rule.kind === 'group') {
+          const groups = rule.axis ? visualGroups(elements, rule.axis, rule.axis === 'column' && sharedDirectionIsRtl(elements)) : [elements];
+          if (typeof groups === 'string') {
+            report(owner, rule.name, false, `Cannot group "${rule.name}" by ${rule.axis} because ${groups}.`);
+          } else {
+            evaluateGroups(groups, rule.items, rule.name, owner);
+          }
+        } else evaluateSelection(elements, rule, owner);
+      }
+    }
+  }
+
+  function evaluateGroups(
+    groups: RenderedObject[][], items: GroupItem[], name: string,
+    owner: RenderedObject,
+  ) {
+    for (const item of items) {
+      if (item.kind === 'edge') {
+        const group = groups.at(item.edge === 'first' ? 0 : -1);
+        if (group) evaluateGroups([group], item.items, name, owner);
+        continue;
+      }
+      for (const members of groups) {
+        if (item.kind === 'select') evaluateSelection(members, item, owner);
+        else if (item.kind === 'member') {
+          const rtl = item.axis === 'row' && sharedDirectionIsRtl(members);
+          for (const member of edgeMembers(members, item.axis, item.edge, rtl)) {
+            evaluate(member, name, item.rules, member.selector ? member : owner);
+          }
+        } else if (item.kind === 'disjoint') {
+          const overlap = hasOverlap(members);
+          report(owner, name, !overlap, `Members of "${name}" ${overlap ? 'overlap' : 'do not overlap'} in area.`);
+        } else {
+          const values = item.kind === 'spacing'
+            ? edgeGaps(members, item.axis)
+            : members.map(element => element[item.property]);
+          const expected = item.kind === 'spacing' ? 'equally spaced'
+            : item.property === 'top' ? 'aligned top' : `same ${item.property}`;
+          const spread = values.length ? Math.max(...values) - Math.min(...values) : 0;
+          report(owner, name, spread <= item.tolerance,
+            `${name} requires ${expected} within ${item.tolerance}px and varied by ${spread}px.`);
+        }
       }
     }
   }
 
   function evaluateSelection(
-    elements: RenderedObject[], rule: Extract<Rule, {name: string}>, owner: RenderedObject,
+    elements: RenderedObject[], rule: Extract<Rule, {kind: 'select' | 'count'}>, owner: RenderedObject,
   ) {
     const { name } = rule;
     if (rule.kind === 'count') {
       report(owner, name, elements.length >= rule.minimum,
         `${contract} requires at least ${rule.minimum} "${name}" but found ${elements.length}.`);
-      return;
-    }
-    if (rule.kind === 'group') {
-      const rows = rule.byRow ? visualRows(elements) : [elements];
-      if (typeof rows === 'string') {
-        report(owner, name, false, `Cannot group "${name}" by row because ${rows}.`);
-        return;
-      }
-      for (const row of rows) {
-        for (const { property, tolerance } of rule.comparisons) {
-          const values = row.map(element => element[property]);
-          const spread = values.length ? Math.max(...values) - Math.min(...values) : 0;
-          const expected = property === 'top' ? 'aligned top' : `same ${property}`;
-          report(owner, name, spread <= tolerance,
-            `${name} requires ${expected} within ${tolerance}px and varied by ${spread}px.`);
-        }
-      }
       return;
     }
     if (rule.quantifier === 'its' && elements.length !== 1) {
@@ -118,6 +144,7 @@ function evaluateInstance(root: RenderedObject, contract: string, rules: Rule[],
 
 interface RenderedObject {
   names: string[];
+  containers: { id: number; rtl: boolean }[];
   selector: string;
   scenario: string | null;
   'font size': number;
@@ -131,39 +158,14 @@ interface RenderedObject {
   children: RenderedObject[];
 }
 
-/** A valid row shares a positive vertical span. Touching edges start a new row. */
-function visualRows(elements: RenderedObject[]): RenderedObject[][] | string {
-  // A zero-height box cannot overlap any other vertical span.
-  const isolated = elements.filter(item => item.height === 0).map(item => [item]);
-  const rows: RenderedObject[][] = [];
-  let commonBottom = -Infinity;
-  let lastBottom = -Infinity;
-  for (const item of elements.filter(item => item.height > 0).sort((a, b) => a.top - b.top)) {
-    if (item.top >= lastBottom) {
-      rows.push([item]);
-      commonBottom = lastBottom = item.bottom;
-      continue;
-    }
-    const row = rows.at(-1)!;
-    if (item.top >= commonBottom) {
-      // An earlier member reaches this item but another member ends above it.
-      const bridge = row.find(member => member.bottom > item.top)!;
-      return `member ${elements.indexOf(bridge) + 1} belongs to more than one row`;
-    }
-    row.push(item);
-    commonBottom = Math.min(commonBottom, item.bottom);
-    lastBottom = Math.max(lastBottom, item.bottom);
+/** The nearest common container sets visual order, even across unclassified wrappers. */
+function sharedDirectionIsRtl(members: RenderedObject[]): boolean {
+  const path = members[0]?.containers ?? [];
+  for (let depth = path.length - 1; depth >= 0; depth--) {
+    const ancestor = path[depth];
+    if (members.every(member => member.containers[depth]?.id === ancestor.id)) return ancestor.rtl;
   }
-  for (const row of rows) {
-    row.sort((a, b) => a.left - b.left);
-    let right = -Infinity;
-    for (const member of row) {
-      if (member.width === 0) continue;
-      if (member.left < right) return 'members overlap in area';
-      right = member.right;
-    }
-  }
-  return rows.concat(isolated);
+  return false;
 }
 
 function matches(scope: RenderedObject, name: string): RenderedObject[] {
@@ -181,7 +183,17 @@ async function readObjects(page: Page, ids: string[]): Promise<RenderedObject[]>
   const snapshot = await page.evaluate(ids => {
     const elements = [...document.querySelectorAll('[class]')];
     const indices = new Map(elements.map((element, index) => [element, index]));
+    const containers = new Map<Element, { id: number; rtl: boolean }>();
     return elements.map(element => {
+      const ancestry = [];
+      for (let node = element.parentElement; node; node = node.parentElement) {
+        let container = containers.get(node);
+        if (!container) {
+          container = { id: containers.size, rtl: getComputedStyle(node).direction === 'rtl' };
+          containers.set(node, container);
+        }
+        ancestry.push(container);
+      }
       const names = [...element.classList];
       const parent = element.parentElement?.closest('[class]');
       const path: string[] = [];
@@ -194,7 +206,7 @@ async function readObjects(page: Page, ids: string[]): Promise<RenderedObject[]>
       const style = getComputedStyle(element);
       const { width, height, top, bottom, left, right } = element.getBoundingClientRect();
       return {
-        scenario: element.getAttribute('data-scenario'),
+        containers: ancestry.reverse(), scenario: element.getAttribute('data-scenario'),
         width, height, top, bottom, left, right, names, parent: parent && indices.get(parent), selector: path.join(' > '),
         'font size': parseFloat(style.fontSize),
         padding: [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft].map(parseFloat),

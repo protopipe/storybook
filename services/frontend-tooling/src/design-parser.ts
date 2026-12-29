@@ -1,16 +1,32 @@
 type Property = 'font size' | 'width' | 'height' | 'padding';
 type Bound = 'at least' | 'at most' | 'exactly';
 
+export type Axis = 'row' | 'column';
+type Edge = 'first' | 'last';
+interface Selection {
+  kind: 'select';
+  quantifier: 'its' | 'optional' | 'each';
+  name: string;
+  rules: Rule[];
+}
+
 interface Comparison {
+  kind: 'compare';
   property: 'width' | 'height' | 'top';
   tolerance: number;
 }
 
+export type GroupItem = Comparison | Selection
+  | { kind: 'disjoint' }
+  | { kind: 'spacing'; axis: Axis; tolerance: number }
+  | { kind: 'member'; axis: Axis; edge: Edge; rules: Rule[] }
+  | { kind: 'edge'; edge: Edge; items: GroupItem[] };
+
 export type Rule =
-  | { kind: 'select'; quantifier: 'its' | 'optional' | 'each'; name: string; rules: Rule[] }
+  | Selection
   | { kind: 'filter'; when?: string; tag?: string; rules: Rule[] }
   | { kind: 'count'; name: string; minimum: number }
-  | { kind: 'group'; name: string; byRow: boolean; comparisons: Comparison[] }
+  | { kind: 'group'; name: string; axis?: Axis; items: GroupItem[] }
   | { kind: 'measure'; property: Property; bound: Bound; pixels: number };
 
 interface Line {
@@ -113,13 +129,54 @@ function parseRules(
     return parent.children.flatMap(statement);
   }
 
-  function comparison(line: Line): Comparison {
+  function comparison(line: Line, axis?: Axis): GroupItem {
+    if (line.children.length) fail(line.children[0], 'Unexpected indentation');
+    if (/^not +overlapping$/i.test(line.text)) return { kind: 'disjoint' };
+    const spacing = /^equally +spaced(?: +within +([0-9]+(?:\.[0-9]+)?)px)?$/i.exec(line.text);
+    if (spacing) {
+      if (!axis) return fail(line, 'Equally spaced requires grouping by row or column');
+      const tolerance = Number(spacing[1] ?? 0.5);
+      if (!Number.isFinite(tolerance)) fail(line, 'Invalid tolerance');
+      return { kind: 'spacing', axis, tolerance };
+    }
     const match = /^(?:same +(width|height)|aligned +top)(?: +within +([0-9]+(?:\.[0-9]+)?)px)?$/i.exec(line.text);
-    if (!match || line.children.length) return fail(line, 'Unsupported group assertion');
+    if (!match) return fail(line, 'Unsupported group assertion');
     const tolerance = Number(match[2] ?? 0.5);
     if (!Number.isFinite(tolerance)) fail(line, 'Invalid tolerance');
     const dimension = match[1]?.toLowerCase();
-    return { property: dimension === 'width' || dimension === 'height' ? dimension : 'top', tolerance };
+    return { kind: 'compare', property: dimension === 'width' || dimension === 'height' ? dimension : 'top', tolerance };
+  }
+
+  function selectionRule(line: Line): Selection | undefined {
+    const selection = /^(its|optional|each) +"([^"]+)"(?: +(follows? +"[^"]+"(?: +of +"[^"]+")?))?$/i.exec(line.text);
+    if (selection?.[3] && line.children.length) fail(line.children[0], 'Unexpected indentation');
+    if (selection) return {
+      kind: 'select', quantifier: selection[1].toLowerCase() as 'its' | 'optional' | 'each',
+      name: selection[2], rules: selection[3] ? application(selection[3])! : block(line),
+    };
+  }
+
+  function groupBlock(parent: Line, name: string, axis?: Axis, insideEdge = false): GroupItem[] {
+    if (!parent.children.length) fail(parent, 'Expected a group assertion');
+    return parent.children.map((line): GroupItem => {
+      if (!axis) return comparison(line);
+      const target = /^(first|last) +(?:"([^"]+)"|(row|column))$/i.exec(line.text);
+      if (target) {
+        const edge = target[1].toLowerCase() as Edge;
+        if (target[2]) {
+          if (target[2] !== name) fail(line, `Expected member "${name}"`);
+          return { kind: 'member', axis, edge, rules: block(line) };
+        }
+        if (insideEdge || target[3].toLowerCase() !== axis) fail(line, `Invalid edge for ${axis} grouping`);
+        return { kind: 'edge', edge, items: groupBlock(line, name, axis, true) };
+      }
+      const selected = insideEdge && selectionRule(line);
+      if (selected) {
+        if (selected.name !== name) fail(line, `Expected member "${name}"`);
+        return selected;
+      }
+      return comparison(line, axis);
+    });
   }
 
   function statement(line: Line): Rule | Rule[] {
@@ -127,17 +184,13 @@ function parseRules(
     const tag = /^on +([a-z][a-z0-9_-]*)$/i.exec(line.text);
     if (tag && tags && !tags.includes(tag[1])) throw new Error(`Unknown context tag "${tag[1]}" in "${id}"`);
     if (when || tag) return { kind: 'filter', when: when?.[1], tag: tag?.[1], rules: block(line) };
-    const all = /^all +"([^"]+)"( +grouped +by +row)?$/i.exec(line.text);
+    const all = /^all +"([^"]+)"(?: +grouped +by +(row|column))?$/i.exec(line.text);
     if (all) {
-      if (!line.children.length) fail(line, 'Expected a group assertion');
-      return { kind: 'group', name: all[1], byRow: Boolean(all[2]), comparisons: line.children.map(comparison) };
+      const axis = all[2]?.toLowerCase() as Axis | undefined;
+      return { kind: 'group', name: all[1], axis, items: groupBlock(line, all[1], axis) };
     }
-    const selection = /^(its|optional|each) +"([^"]+)"(?: +(follows? +"[^"]+"(?: +of +"[^"]+")?))?$/i.exec(line.text);
-    if (selection?.[3] && line.children.length) fail(line.children[0], 'Unexpected indentation');
-    if (selection) return {
-      kind: 'select', quantifier: selection[1].toLowerCase() as 'its' | 'optional' | 'each',
-      name: selection[2], rules: selection[3] ? application(selection[3])! : block(line),
-    };
+    const selected = selectionRule(line);
+    if (selected) return selected;
     if (line.children.length) fail(line.children[0], 'Unexpected indentation');
     const reference = application(line.text);
     if (reference) return reference;

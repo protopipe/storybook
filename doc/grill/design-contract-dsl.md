@@ -528,3 +528,22 @@ This checkpoint covers a subset of the [language draft](../spec/design-contract-
 Comparison templates and exceptions, column grouping and ordered selection,
 interaction and scroll observations, and artifact packaging and broader
 adapter conformance remain open.
+
+### Visual groups continuation
+
+The browser adapter now groups columns and selects the first or last group
+or member in visual order. The direction comes from the shared DOM layout
+container. Cucumber covers a right-to-left wrapper inside a left-to-right
+component. The same-cell row failure and the empty selection semantics remain
+covered.
+
+Equal spacing uses the adjacent edge gaps in explicitly grouped rows or
+columns. The area non-overlap assertion also works on ungrouped members.
+Uneven spacing and overlapping area both have executable negative examples.
+The current adapter requires a group axis for equal spacing. Define how an
+ungrouped collection determines an axis before extending this check.
+
+The focused column and spacing cases went from red to green. The full run
+passed 32 Node and 26 Playwright tests. After the layout direction correction,
+the independent review approved the grouping changes and the repeated
+TypeScript and Cucumber checks passed all 53 scenarios and 353 steps.
