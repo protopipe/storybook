@@ -241,5 +241,10 @@ for an omission. The statement applies only to its comparison.
 The publisher catalog can provide the context tag combinations used for
 conflict checks.
 
-Artifact discovery and packaging integration,
-scroll and interaction assertions, and full adapter conformance are future work.
+The browser adapter prepares explicit top, bottom and scoped named scroll
+positions. It observes the viewport at the requested position and uses the
+initial geometry for fold assertions. It restores page and nested scroll
+offsets after observing each view. The adapter expects a stable rendered DOM.
+
+Artifact discovery and packaging integration, interaction assertions,
+and full adapter conformance are future work.

@@ -157,3 +157,8 @@ Given('the publisher catalog has separate contexts tagged {word} and {word}', fu
   fixture.declaredTags = [one, two];
   fixture.contexts = [{ tags: [one] }, { tags: [two] }];
 });
+
+Then('the document and scroller return to the initial scroll position', async function (this: AcceptanceWorld) {
+  const offsets = await this.page!.locator('.scroller').evaluate(element => [scrollY, element.scrollTop]);
+  assert.deepEqual(offsets, [0, 0]);
+});

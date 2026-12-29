@@ -63,6 +63,7 @@ interface ScopedBound {
   path: Step[];
   scenarios: Map<number, string>;
   tags: string[];
+  positions: string[];
   rule: Measurement;
 }
 
@@ -70,10 +71,15 @@ function scopeOf(rule: Measurement, parents: Branch[], components: Set<string>):
   const path: Step[] = [];
   const scenarios = new Map<number, string>();
   const tags: string[] = [];
+  const positions: string[] = [];
   let ownerDepth = 0;
   let group: Step | undefined;
   for (const node of parents) {
     if (node.kind === 'filter') {
+      if (node.at) {
+        // Window positions are global. Named targets resolve in the current object.
+        positions.push(node.at === 'top' || node.at === 'bottom' ? node.at : JSON.stringify([path, node.at]));
+      }
       if (node.tag) tags.push(node.tag);
       if (node.when) {
         if (scenarios.has(ownerDepth) && scenarios.get(ownerDepth) !== node.when) return;
@@ -88,7 +94,7 @@ function scopeOf(rule: Measurement, parents: Branch[], components: Set<string>):
       group = undefined;
     }
   }
-  return { rule, path, scenarios, tags };
+  return { rule, path, scenarios, tags, positions };
 }
 
 // A check on every row also applies to its first row. First and last are
@@ -101,6 +107,7 @@ function sharesTarget(a: Step, b: Step): boolean {
 }
 
 function coexist(a: ScopedBound, b: ScopedBound, contexts?: Contexts): boolean {
+  if (a.positions.length !== b.positions.length || a.positions.some((position, i) => position !== b.positions[i])) return false;
   if (a.path.length !== b.path.length || a.path.some((step, index) => !sharesTarget(step, b.path[index]))) return false;
   for (const [level, scenario] of a.scenarios) {
     if (b.scenarios.has(level) && b.scenarios.get(level) !== scenario) return false;

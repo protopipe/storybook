@@ -24,9 +24,17 @@ export type GroupItem = Comparison | Selection
   | { kind: 'member'; axis: Axis; edge: Edge; rules: Rule[] }
   | { kind: 'edge'; edge: Edge; items: GroupItem[] };
 
+const observations = [
+  'in viewport', 'partially in viewport', 'outside viewport',
+  'above the fold', 'across the fold', 'below the fold',
+] as const;
+
+export type Observation = typeof observations[number];
+
 export type Rule = { sources?: string[] } & (
   | Selection
-  | { kind: 'filter'; when?: string; tag?: string; rules: Rule[] }
+  | { kind: 'filter'; when?: string; tag?: string; at?: string; rules: Rule[] }
+  | { kind: 'observe'; predicate: Observation }
   | { kind: 'count'; name: string; minimum: number }
   | { kind: 'group'; name: string; axis?: Axis; items: GroupItem[] }
   | { kind: 'measure'; property: Property; bound: Bound; pixels: number }
@@ -199,6 +207,8 @@ function parseRules(
     const tag = /^on +([a-z][a-z0-9_-]*)$/i.exec(line.text);
     if (tag && tags && !tags.includes(tag[1])) throw new Error(`Unknown context tag "${tag[1]}" in "${id}"`);
     if (when || tag) return { kind: 'filter', when: when?.[1], tag: tag?.[1], rules: block(line) };
+    const at = /^at +("[^"]+"|top|bottom)$/i.exec(line.text);
+    if (at) return { kind: 'filter', at: at[1].startsWith('"') ? at[1] : at[1].toLowerCase(), rules: block(line) };
     const all = /^all +"([^"]+)"(?: +grouped +by +(row|column))?$/i.exec(line.text);
     if (all) {
       const axis = all[2]?.toLowerCase() as Axis | undefined;
@@ -207,6 +217,9 @@ function parseRules(
     const selected = selectionRule(line);
     if (selected) return selected;
     if (line.children.length) fail(line.children[0], 'Unexpected indentation');
+    const normalized = line.text.toLowerCase().replace(/ +/g, ' ');
+    const observation = observations.find(key => key === (normalized === 'fully in viewport' ? 'in viewport' : normalized));
+    if (observation) return { kind: 'observe', predicate: observation };
     const reference = application(line.text);
     if (reference) return reference;
     const count = /^at +least +(one|two|three|[0-9]+) +"([^"]+)"$/i.exec(line.text);

@@ -59,7 +59,7 @@ export function mapAssertions(rules: Rule[], visit: Visit, transform: Transform 
 export function branchName(branch: Branch, group?: string): string {
   switch (branch.kind) {
     case 'group': return `all "${branch.name}"` + (branch.axis ? ` grouped by ${branch.axis}` : '');
-    case 'filter': return branch.tag ? `on ${branch.tag}` : `when "${branch.when}"`;
+    case 'filter': return branch.at ? `at ${branch.at}` : branch.tag ? `on ${branch.tag}` : `when "${branch.when}"`;
     case 'select': return `${branch.quantifier} "${branch.name}"`;
     case 'edge': return `${branch.edge} ${group}`;
     case 'member': return `${branch.edge} "${group}"`;

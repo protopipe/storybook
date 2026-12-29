@@ -605,3 +605,19 @@ inline edits under the same selector. The migrated Cucumber suite passed
 93 scenarios and 690 steps, including both old-syntax rejection cases.
 TypeScript and build passed. The EBNF references and delimiters passed the
 structural check. Sol approved the inline parser and scope preservation.
+
+### Scroll positions and viewport observations
+
+The browser adapter evaluates top, bottom and named targets in a prepared
+render. Scope lookup requires one rendered named target. The snapshot uses
+browser-native scroll placement and restores document and nested container
+offsets. Viewport predicates describe the current snapshot. Fold predicates
+use the initial snapshot, with a positive-height box required for fold
+classification. These checks assume stable DOM during view preparation.
+
+The focused named jump first failed on unsupported viewport syntax. It passed
+after implementation. The complete integration run passed 99 scenarios and
+733 steps, after 32 Node checks. A subsequent focused Chromium run on the
+reviewed revision passed all seven scroll scenarios and 51 steps, including
+the final scrollbar, empty-anchor and offset-restoration checks. TypeScript
+passed. Sol approved the stable-DOM scope.

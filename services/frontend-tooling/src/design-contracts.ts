@@ -1,5 +1,6 @@
 import type { Page } from '@playwright/test';
 import { edgeGaps, edgeMembers, hasOverlap, visualGroups } from './design-groups.ts';
+import { readObjects, observe, type RenderedObject, type Landing } from './design-view.ts';
 import { parseDesigns, type GroupItem, type Rule } from './design-parser.ts';
 
 export interface DesignContract {
@@ -40,14 +41,18 @@ export function compileDesignContracts(contracts: DesignContract[], catalog?: De
     const checks: DesignCheck[] = [];
     for (const { id, rules } of designs) {
       for (const root of objects.filter(object => object.names.includes(id))) {
-        checks.push(...evaluateInstance(root, id, rules, context));
+        checks.push(...await evaluateInstance(root, id, rules, context, objects, steps => readObjects(page, ids, steps)));
       }
     }
     return checks;
   };
 }
 
-function evaluateInstance(root: RenderedObject, contract: string, rules: Rule[], context: DesignContext) {
+async function evaluateInstance(
+  root: RenderedObject, contract: string, rules: Rule[], context: DesignContext,
+  initial: RenderedObject[], prepare: (steps: Landing[]) => Promise<RenderedObject[]>,
+) {
+  const steps: Landing[] = [];
   const checks: DesignCheck[] = [];
   function report(owner: RenderedObject, object: string, passed: boolean, message: string) {
     checks.push({
@@ -56,12 +61,41 @@ function evaluateInstance(root: RenderedObject, contract: string, rules: Rule[],
     });
   }
 
-  function evaluate(scope: RenderedObject, object: string, rules: Rule[], owner: RenderedObject) {
+  async function checkView(
+    scope: RenderedObject, object: string, owner: RenderedObject, at: string, rules: Rule[],
+  ) {
+    if (at === 'top' || at === 'bottom') steps.push(at);
+    else {
+      const name = at.slice(1, -1);
+      const targets = matches(scope, name);
+      if (targets.length !== 1) {
+        report(owner, name, false, `Expected exactly one scroll target ${at} but found ${targets.length}.`);
+        return;
+      }
+      if (!targets[0].hasBox) {
+        report(owner, name, false, `Cannot prepare scroll target ${at} because it has no rendered box.`);
+        return;
+      }
+      steps.push(targets[0].index);
+    }
+    try {
+      const view = await prepare(steps);
+      await evaluate(view[scope.index], object, rules, view[owner.index]);
+    } finally {
+      steps.pop();
+    }
+  }
+
+  async function evaluate(scope: RenderedObject, object: string, rules: Rule[], owner: RenderedObject): Promise<void> {
     for (const rule of rules) {
       if (rule.kind === 'filter') {
         if (rule.tag && !context.tags.includes(rule.tag)) continue;
         if (rule.when && (owner.scenario ?? context.scenario) !== rule.when) continue;
-        evaluate(scope, object, rule.rules, owner);
+        if (rule.at) await checkView(scope, object, owner, rule.at, rule.rules);
+        else await evaluate(scope, object, rule.rules, owner);
+      } else if (rule.kind === 'observe') {
+        const passed = observe(rule.predicate, scope, initial[scope.index]);
+        report(owner, object, passed, `${object} ${passed ? 'is' : 'is not'} ${rule.predicate}.`);
       } else if (rule.kind === 'measure') {
         const values = [scope[rule.property]].flat();
         const passed = values.every(value => {
@@ -77,29 +111,29 @@ function evaluateInstance(root: RenderedObject, contract: string, rules: Rule[],
           if (typeof groups === 'string') {
             report(owner, rule.name, false, `Cannot group "${rule.name}" by ${rule.axis} because ${groups}.`);
           } else {
-            evaluateGroups(groups, rule.items, rule.name, owner);
+            await evaluateGroups(groups, rule.items, rule.name, owner);
           }
-        } else evaluateSelection(elements, rule, owner);
+        } else await evaluateSelection(elements, rule, owner);
       }
     }
   }
 
-  function evaluateGroups(
+  async function evaluateGroups(
     groups: RenderedObject[][], items: GroupItem[], name: string,
     owner: RenderedObject,
   ) {
     for (const item of items) {
       if (item.kind === 'edge') {
         const group = groups.at(item.edge === 'first' ? 0 : -1);
-        if (group) evaluateGroups([group], item.items, name, owner);
+        if (group) await evaluateGroups([group], item.items, name, owner);
         continue;
       }
       for (const members of groups) {
-        if (item.kind === 'select') evaluateSelection(members, item, owner);
+        if (item.kind === 'select') await evaluateSelection(members, item, owner);
         else if (item.kind === 'member') {
           const rtl = item.axis === 'row' && sharedDirectionIsRtl(members);
           for (const member of edgeMembers(members, item.axis, item.edge, rtl)) {
-            evaluate(member, name, item.rules, member.selector ? member : owner);
+            await evaluate(member, name, item.rules, member.selector ? member : owner);
           }
         } else if (item.kind === 'disjoint') {
           const overlap = hasOverlap(members);
@@ -118,7 +152,7 @@ function evaluateInstance(root: RenderedObject, contract: string, rules: Rule[],
     }
   }
 
-  function evaluateSelection(
+  async function evaluateSelection(
     elements: RenderedObject[], rule: Extract<Rule, {kind: 'select' | 'count'}>, owner: RenderedObject,
   ) {
     const { name } = rule;
@@ -136,27 +170,11 @@ function evaluateInstance(root: RenderedObject, contract: string, rules: Rule[],
       return;
     }
     for (const element of elements) {
-      evaluate(element, name, rule.rules, element.selector ? element : owner);
+      await evaluate(element, name, rule.rules, element.selector ? element : owner);
     }
   }
-  evaluate(root, contract, rules, root);
+  await evaluate(root, contract, rules, root);
   return checks;
-}
-
-interface RenderedObject {
-  names: string[];
-  containers: { id: number; rtl: boolean }[];
-  selector: string;
-  scenario: string | null;
-  'font size': number;
-  left: number;
-  right: number;
-  top: number;
-  bottom: number;
-  width: number;
-  height: number;
-  padding: number[];
-  children: RenderedObject[];
 }
 
 /** The nearest common container sets visual order, even across unclassified wrappers. */
@@ -177,46 +195,4 @@ function matches(scope: RenderedObject, name: string): RenderedObject[] {
     if (!child.selector) found.push(...matches(child, name));
   }
   return found;
-}
-
-async function readObjects(page: Page, ids: string[]): Promise<RenderedObject[]> {
-  // Take one consistent snapshot. Only elements with classes can be addressed by the DSL.
-  const snapshot = await page.evaluate(ids => {
-    const elements = [...document.querySelectorAll('[class]')];
-    const indices = new Map(elements.map((element, index) => [element, index]));
-    const containers = new Map<Element, { id: number; rtl: boolean }>();
-    return elements.map(element => {
-      const ancestry = [];
-      for (let node = element.parentElement; node; node = node.parentElement) {
-        let container = containers.get(node);
-        if (!container) {
-          container = { id: containers.size, rtl: getComputedStyle(node).direction === 'rtl' };
-          containers.set(node, container);
-        }
-        ancestry.push(container);
-      }
-      const names = [...element.classList];
-      const parent = element.parentElement?.closest('[class]');
-      const path: string[] = [];
-      if (names.some(name => ids.includes(name))) {
-        for (let node: Element | null = element; node; node = node.parentElement) {
-          if (!node.parentElement) path.unshift(':root');
-          else path.unshift(`:nth-child(${[...node.parentElement.children].indexOf(node) + 1})`);
-        }
-      }
-      const style = getComputedStyle(element);
-      const { width, height, top, bottom, left, right } = element.getBoundingClientRect();
-      return {
-        containers: ancestry.reverse(), scenario: element.getAttribute('data-scenario'),
-        width, height, top, bottom, left, right, names, parent: parent && indices.get(parent), selector: path.join(' > '),
-        'font size': parseFloat(style.fontSize),
-        padding: [style.paddingTop, style.paddingRight, style.paddingBottom, style.paddingLeft].map(parseFloat),
-      };
-    });
-  }, ids);
-  const objects: RenderedObject[] = snapshot.map(item => ({ ...item, children: [] }));
-  snapshot.forEach(({ parent }, index) => {
-    if (parent != null) objects[parent].children.push(objects[index]);
-  });
-  return objects;
 }

@@ -10,6 +10,7 @@ export function predicate(rule: Measurement): string {
 
 function assertionKey(item: Assertion): string {
   switch (item.kind) {
+    case 'observe': return item.predicate;
     case 'measure': return predicate(item);
     case 'count': return `minimum count of "${item.name}"`;
     case 'compare': return item.property === 'top' ? 'aligned top' : `same ${item.property}`;
@@ -29,7 +30,7 @@ function parseChange(id: string, line: Line, text: string, source?: string): Cha
   if (omit) {
     const count = /^minimum +count +of +"([^"]+)"$/i.exec(omit[1]);
     const key = count ? `minimum count of "${count[1]}"` : omit[1].toLowerCase().replace(/ +/g, ' ');
-    return { key, source };
+    return { key: key === 'fully in viewport' ? 'in viewport' : key, source };
   }
   const match = /^(width|height|font +size|padding) +at +(least|most) +([0-9]+(?:\.[0-9]+)?)px(?: +instead +of +([0-9]+(?:\.[0-9]+)?)px)?$/i.exec(text);
   if (!match || !Number.isFinite(Number(match[3])) || !Number.isFinite(Number(match[4] ?? 0)))
@@ -45,6 +46,8 @@ interface Edit extends Change {
 }
 
 function target(id: string, line: Line): string {
+  const at = /^at +("[^"]+"|top|bottom)$/i.exec(line.text);
+  if (at) return `at ${at[1].startsWith('"') ? at[1] : at[1].toLowerCase()}`;
   const tag = /^on +([a-z][a-z0-9_-]*)$/i.exec(line.text);
   if (tag) return `on ${tag[1]}`;
   const group = /^(first|last) +(row|column)$/i.exec(line.text);
@@ -116,7 +119,7 @@ export function editTemplate(id: string, template: string, lines: Line[], rules:
     const chain = parents.flatMap(node => 'sources' in node ? node.sources ?? [] : []).concat(sources);
     if (!chain.length) return false;
     const path = targetNames(parents);
-    const branch = rule.kind === 'measure' || rule.kind === 'count' ? undefined : targetNames([...parents, rule]);
+    const branch = rule.kind === 'measure' || rule.kind === 'observe' || rule.kind === 'count' ? undefined : targetNames([...parents, rule]);
     const matches = omissions.filter(({ source, within, path: requested }) => {
       const index = chain.indexOf(source);
       if (index < 0 || (within && !chain.slice(0, index + 1).includes(within))) return false;

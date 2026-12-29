@@ -1517,3 +1517,154 @@ Feature: Verify design guarantees in a composed page
         """
       When the composition build checks the Default scenario
       Then contract resolution fails before view preparation and reports "Expected an inline except edit"
+
+  @scroll
+  Rule: Scroll views use the requested position and preserve the initial fold
+
+    Example: A named jump reveals a button that started below the fold
+      Given the rendered composition is
+        """
+        <style>body { margin: 0; }</style>
+        <main class="ProductPage">
+          <div style="height:1500px"></div>
+          <section class="purchaseSection" style="height:1200px">
+            <button class="buyButton">Buy</button>
+          </section>
+        </main>
+        """
+      And the ProductPage design is
+        """
+        Design of "ProductPage"
+          its "buyButton"
+            outside viewport
+            below the fold
+          at "purchaseSection"
+            its "buyButton"
+              fully in viewport
+              below the fold
+          its "buyButton"
+            outside viewport
+        """
+      When the composition build checks the Default scenario
+      Then the build passes
+      And the ProductPage checks on buyButton include 5 passes and 0 failures
+
+    Example: Top and bottom are checked independently
+      Given the rendered composition is
+        """
+        <style>html, body { overflow: auto; margin: 0; }</style>
+        <main class="ProductPage">
+          <header class="heading" style="height:20px">Heading</header>
+          <div style="height:1800px"></div>
+          <footer class="footer" style="height:20px">Footer</footer>
+        </main>
+        """
+      And the ProductPage design is
+        """
+        Design of "ProductPage"
+          at bottom
+            its "heading"
+              outside viewport
+              above the fold
+            its "footer"
+              in viewport
+          at top
+            its "heading"
+              in viewport
+            its "footer"
+              outside viewport
+        """
+      When the composition build checks the Default scenario
+      Then the build passes
+      And the ProductPage checks on heading include 3 passes and 0 failures
+      And the ProductPage checks on footer include 2 passes and 0 failures
+
+    Example: A product image spans the initial fold
+      Given the rendered composition is
+        """
+        <style>body { margin: 0; }</style>
+        <main class="ProductPage">
+          <div style="height:950px"></div>
+          <div class="photo" style="width:100px;height:100px"></div>
+        </main>
+        """
+      And the ProductPage design is
+        """
+        Design of "ProductPage"
+          its "photo"
+            across the fold
+            partially in viewport
+            in viewport
+        """
+      When the composition build checks the Default scenario
+      Then the build fails with 1 failed check
+      And the ProductPage checks on photo include 2 passes and 1 failure
+
+    Scenario Outline: A required named scroll target must resolve exactly once
+      Given the rendered composition is
+        """
+        <main class="ProductPage">
+          <targets>
+        </main>
+        <div class="purchaseSection">Outside the component</div>
+        """
+      And the ProductPage design is
+        """
+        Design of "ProductPage"
+          at "purchaseSection"
+            in viewport
+        """
+      When the composition build checks the Default scenario
+      Then the build fails with 1 failed check
+      And the failing check reports 'scroll target "purchaseSection" but found <count>'
+
+      Examples:
+        | targets                                                                             | count |
+        |                                                                                     | 0     |
+        | <div class="purchaseSection"></div><div class="purchaseSection"></div>               | 2     |
+
+    Example: A jump restores nested scroll offsets for checks outside the block
+      Given the rendered composition is
+        """
+        <style>body { margin: 0; }</style>
+        <main class="ProductPage">
+          <div class="scroller" style="height:100px;overflow:auto">
+            <div style="height:1200px"></div>
+            <section class="purchaseSection" style="height:20px">Purchase</section>
+            <div style="height:200px"></div>
+          </div>
+        </main>
+        """
+      And the ProductPage design is
+        """
+        Design of "ProductPage"
+          at "purchaseSection"
+            its "purchaseSection"
+              in viewport
+          its "purchaseSection"
+            outside viewport
+        """
+      When the composition build checks the Default scenario
+      Then the build passes
+      And the ProductPage checks on purchaseSection include 2 passes and 0 failures
+      And the document and scroller return to the initial scroll position
+
+    Example: A zero-height anchor at the fold is neither above nor below it
+      Given the rendered composition is
+        """
+        <style>body { margin: 0; }</style>
+        <main class="ProductPage">
+          <div style="height:1000px"></div>
+          <div class="anchor" style="height:0"></div>
+        </main>
+        """
+      And the ProductPage design is
+        """
+        Design of "ProductPage"
+          its "anchor"
+            above the fold
+            below the fold
+        """
+      When the composition build checks the Default scenario
+      Then the build fails with 2 failed checks
+      And the ProductPage checks on anchor include 0 passes and 2 failures
