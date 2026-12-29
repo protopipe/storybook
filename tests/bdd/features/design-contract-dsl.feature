@@ -1369,3 +1369,124 @@ Feature: Verify design guarantees in a composed page
         | last card                                            | passes | failures |
         | <div class="card" style="width:30px">Last</div>        | 2      | 0        |
         |                                                      | 1      | 1        |
+
+  Rule: A nested ruleset omission affects only its target path in the comparison
+
+    Example: Omit the purchase button's touch rules while keeping the cancel button's rules
+      Given the rendered composition is
+        """
+        <article class="Variant">
+          <div class="buyButton" style="width:30px;height:20px"></div>
+          <div class="cancelButton" style="width:30px;height:44px"></div>
+        </article>
+        """
+      And the MobileFirst design is
+        """
+        Design of "MobileFirst"
+          Ruleset "Touchbutton"
+            width at least 44px
+            height at least 44px
+        """
+      And the StrategyCard design is
+        """
+        Design of "StrategyCard"
+          its "buyButton"
+            follows "Touchbutton" of "MobileFirst"
+            width at least 25px
+          its "cancelButton"
+            follows "Touchbutton" of "MobileFirst"
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "StrategyCard"
+            except
+              its "buyButton"
+                without "Touchbutton" of "MobileFirst"
+        """
+      When the composition build checks the Default scenario
+      Then the build fails with 1 failed check
+      And the Variant check on buyButton passes
+      And the Variant checks on cancelButton include 1 pass and 1 failure
+      And the failing check reports "cancelButton requires width at least 44px"
+
+    Example: Omitting the applied ruleset leaves the template's required button
+      Given the rendered composition is
+        """
+        <article class="Variant"></article>
+        """
+      And the StrategyCard design is
+        """
+        Design of "StrategyCard"
+          Ruleset "Touchbutton"
+            width at least 44px
+          its "buyButton"
+            follows "Touchbutton"
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "StrategyCard"
+            except
+              its "buyButton"
+                without "Touchbutton"
+        """
+      When the composition build checks the Default scenario
+      Then the build fails with 1 failed check
+      And the failing check reports 'expected exactly one "buyButton" but found 0'
+
+    Example: Applying the ruleset to a sibling cannot satisfy a stale omission
+      Given the rendered composition is
+        """
+        <article class="Variant"></article>
+        """
+      And the StrategyCard design is
+        """
+        Design of "StrategyCard"
+          Ruleset "Touchbutton"
+            width at least 44px
+          its "cancelButton"
+            follows "Touchbutton"
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "StrategyCard"
+            except
+              its "buyButton"
+                without "Touchbutton"
+        """
+      When the composition build checks the Default scenario
+      Then contract resolution fails before view preparation and reports 'at its "buyButton"'
+
+    Example: Omit the purchase branch of a ruleset applied at the root
+      Given the rendered composition is
+        """
+        <article class="Variant"><div class="cancelButton" style="width:44px"></div></article>
+        """
+      And the MobileFirst design is
+        """
+        Design of "MobileFirst"
+          Ruleset "Touchbutton"
+            its "buyButton"
+              width at least 44px
+            its "cancelButton"
+              width at least 44px
+        """
+      And the StrategyCard design is
+        """
+        Design of "StrategyCard"
+          follows "Touchbutton" of "MobileFirst"
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "StrategyCard"
+            except
+              its "buyButton"
+                without "Touchbutton" of "MobileFirst"
+        """
+      When the composition build checks the Default scenario
+      Then the build passes
+      And the Variant check on cancelButton passes
+      And the Variant checks on buyButton include 0 passes and 0 failures

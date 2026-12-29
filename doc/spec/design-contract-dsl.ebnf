@@ -8,7 +8,7 @@ comparison         = "is", "similar", "to", name, EOL,
 comparison_item    = exception_block | omission, EOL ;
 exception_block    = "except", [ "in", ruleset_reference ], EOL,
                      INDENT, exception_item, { exception_item }, DEDENT ;
-exception_item     = replacement, EOL | "without", predicate_key, EOL
+exception_item     = replacement, EOL | omission, EOL
                    | exception_target, exception_scope ;
 exception_target   = selector | condition | "all", name, [ "grouped", "by", axis ]
                    | edge, ( name | axis ) ;

@@ -1,5 +1,5 @@
 import type { Line, Rule } from './design-parser.ts';
-import { mapAssertions, targetNames, type Assertion, type Measurement } from './design-tree.ts';
+import { mapAssertions, targetNames, type Assertion, type Branch, type Measurement } from './design-tree.ts';
 
 type Change = { source?: string; key: string; pixels?: number; guard?: number };
 const names = { 'at least': 'minimum', 'at most': 'maximum', exactly: 'exact' };
@@ -57,12 +57,29 @@ function target(id: string, line: Line): string {
   return `${selection[1].toLowerCase()} "${selection[2]}"${axis}`;
 }
 
+interface Omission {
+  path: string[];
+  source: string;
+  within?: string;
+  matched: boolean;
+}
+
+function samePath(left: string[], right: string[]): boolean {
+  return left.length === right.length && left.every((step, index) => step === right[index]);
+}
+
 function parseEdits(id: string, template: string, lines: Line[]) {
   const edits: Edit[] = [];
-  const omitted = new Set<string>();
+  const omissions: Omission[] = [];
   function add(line: Line, path: string[], source?: string) {
     if (!line.children.length) {
-      edits.push({ ...parseChange(id, line, source), path, matches: new Map() });
+      const omit = /^without +"([^"]+)"(?: +of +"([^"]+)")?$/i.exec(line.text);
+      if (omit) {
+        const name = `"${omit[1]}" of "${omit[2] ?? template}"`;
+        if (omissions.some(item => item.source === name && item.within === source && samePath(item.path, path)))
+          throw new Error(`Duplicate omission of ${name}`);
+        omissions.push({ path, source: name, within: source, matched: false });
+      } else edits.push({ ...parseChange(id, line, source), path, matches: new Map() });
       return;
     }
     const nested = [...path, target(id, line)];
@@ -77,15 +94,9 @@ function parseEdits(id: string, template: string, lines: Line[]) {
     }
     if (!/^without +/i.test(line.text) || line.children.length)
       throw new SyntaxError(`${id} line ${line.number}: Expected except block or without`);
-    const omit = /^without +"([^"]+)"(?: +of +"([^"]+)")?$/i.exec(line.text);
-    if (!omit) add(line, []);
-    else {
-      const source = `"${omit[1]}" of "${omit[2] ?? template}"`;
-      if (omitted.has(source)) throw new Error(`Duplicate omission of ${source}`);
-      omitted.add(source);
-    }
+    add(line, []);
   }
-  return { edits, omitted };
+  return { edits, omissions };
 }
 
 function verifyMatch(edit: Edit, template: string) {
@@ -101,31 +112,50 @@ function verifyMatch(edit: Edit, template: string) {
  */
 export function editTemplate(id: string, template: string, lines: Line[], rules: Rule[], replacements: Set<Measurement>) {
   if (!lines.length) return rules;
-  const { edits, omitted } = parseEdits(id, template, lines);
-  for (const source of omitted) {
-    if (!rules.some(rule => rule.sources?.includes(source))) throw new Error(`Missing ruleset contribution ${source}`);
+  const { edits, omissions } = parseEdits(id, template, lines);
+
+  function omitRule(rule: Rule | Branch, parents: Branch[], removedParent: boolean): boolean {
+    if (!omissions.length) return false;
+    const sources = 'sources' in rule ? rule.sources ?? [] : [];
+    const chain = parents.flatMap(node => 'sources' in node ? node.sources ?? [] : []).concat(sources);
+    if (!chain.length) return false;
+    const path = targetNames(parents);
+    const branch = rule.kind === 'measure' || rule.kind === 'count' ? undefined : targetNames([...parents, rule]);
+    const matches = omissions.filter(({ source, within, path: requested }) => {
+      const index = chain.indexOf(source);
+      if (index < 0 || (within && !chain.slice(0, index + 1).includes(within))) return false;
+      // A source applied inside a selector owns its rules. A source declaring
+      // the selector itself also owns that branch's cardinality requirement.
+      return (sources.includes(source) && samePath(path, requested)) ||
+        (branch && samePath(branch, requested));
+    });
+    if (!matches.length) return false;
+    if (removedParent || matches.length > 1) throw new Error(`Overlapping edits in "${id}" for "${template}"`);
+    matches[0].matched = true;
+    return true;
   }
-  const result = rules.flatMap(root => {
-    const removeRoot = root.sources?.some(source => omitted.has(source));
-    const mapped = mapAssertions([root], (item, parents) => {
-      const key = assertionKey(item);
-      const path = targetNames(parents);
-      const shorthand = parents.length === 1 && parents[0].kind === 'group';
-      const matching = edits.filter(edit => {
-        if (edit.key !== key) return false;
-        if (edit.source && ![...parents, item].some(node => 'sources' in node && node.sources?.includes(edit.source!))) return false;
-        if (!edit.path.length && shorthand) return true;
-        return path.length === edit.path.length && path.every((step, i) => step === edit.path[i]);
-      });
-      if (!matching.length) return undefined;
-      if (removeRoot || matching.length > 1) throw new Error(`Overlapping edits in "${id}" for "${template}"`);
-      const [edit] = matching;
-      const value = assertionValue(item);
-      edit.matches.set(JSON.stringify([path, value]), value);
-      return edit.pixels ?? null;
-    }, [], replacements);
-    return removeRoot ? [] : mapped;
-  });
+
+  const result = mapAssertions(rules, (item, parents, omitted) => {
+    const key = assertionKey(item);
+    const path = targetNames(parents);
+    const shorthand = parents.length === 1 && parents[0].kind === 'group';
+    const matching = edits.filter(({ key: requested, source, path: steps }) => {
+      if (requested !== key) return false;
+      if (source && ![...parents, item].some(node => 'sources' in node && node.sources?.includes(source))) return false;
+      return (!steps.length && shorthand) || samePath(steps, path);
+    });
+    if (!matching.length) return undefined;
+    if (omitted || matching.length > 1) throw new Error(`Overlapping edits in "${id}" for "${template}"`);
+    const [edit] = matching;
+    const value = assertionValue(item);
+    edit.matches.set(JSON.stringify([path, value]), value);
+    return edit.pixels ?? null;
+  }, { replacements, omitRule });
+
+  for (const { source, path, matched } of omissions) {
+    const location = path.length ? ` at ${path.join(' / ')}` : '';
+    if (!matched) throw new Error(`Missing ruleset contribution ${source}${location}`);
+  }
   for (const edit of edits) verifyMatch(edit, template);
   return result;
 }

@@ -89,7 +89,6 @@ to the Page. At that view, the full pointer interaction area must be reachable.
 
 | Topic | Position in this draft |
 | --- | --- |
-| Scoped ruleset omission | Whole-ruleset omission currently targets a root contribution. A path-specific form such as `except` → `its "buyButton"` → `without "Touchbutton" of "MobileFirst"` would need a language decision. |
 | Token conventions | ASCII keywords and tags, decimal spelling, count words, nonempty blocks and the quote rules remain draft choices. Review escapes, comments and file naming before publishing a version. |
 
 ### Scenario spelling and multiple templates
@@ -140,6 +139,14 @@ template's block path in the same nesting order, including grouping and
 ordered selections if present. A missing object path, condition or predicate
 produces a stale exception error at contract resolution. Omitting the last
 measurement under `its` still requires the object to be present.
+
+Omit a complete ruleset contribution at a mirrored target path with
+`without "Ruleset" of "Design"`. Under `except` and `its "buyButton"`,
+the omission applies to `buyButton` in that comparison. The same ruleset
+can still apply to `cancelButton`. The template's own required selector and
+independent assertions stay active. If the omitted ruleset contributed the
+selector itself, that contribution is removed at the targeted path. A stale
+path fails resolution.
 
 ### Static conflicts in ordered selections
 

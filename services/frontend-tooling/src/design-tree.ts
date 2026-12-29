@@ -3,42 +3,57 @@ import type { GroupItem, Rule } from './design-parser.ts';
 export type Branch = Extract<Rule | GroupItem, { kind: 'group' | 'filter' | 'select' | 'edge' | 'member' }>;
 export type Assertion = Exclude<Rule | GroupItem, Branch>;
 export type Measurement = Extract<Rule, { kind: 'measure' }>;
-type Visit = (assertion: Assertion, path: Branch[]) => number | null | undefined;
+type Visit = (assertion: Assertion, path: Branch[], omitted: boolean) => number | null | undefined;
+
+interface Transform {
+  replacements?: Set<Measurement>;
+  omitRule?: (rule: Rule | Branch, path: Branch[], removedParent: boolean) => boolean;
+}
 
 /** Visit each application separately, even when two rulesets share a definition.
  * A visitor can omit a leaf (null) or replace a numeric bound (number).
  * The original declaration and its references are never modified.
  */
-export function mapAssertions(rules: Rule[], visit: Visit, path: Branch[] = [], replacements?: Set<Measurement>): Rule[] {
-  function mapGroup(items: GroupItem[], parents: Branch[]): GroupItem[] {
+export function mapAssertions(rules: Rule[], visit: Visit, transform: Transform = {}): Rule[] {
+  function mapGroup(items: GroupItem[], parents: Branch[], removedParent: boolean): GroupItem[] {
     return items.flatMap((item): GroupItem[] => {
+      const branch = item.kind === 'edge' || item.kind === 'member' || item.kind === 'select';
+      const omitted = (branch && transform.omitRule?.(item, parents, removedParent)) || removedParent;
       if (item.kind === 'edge') {
-        const children = mapGroup(item.items, [...parents, item]);
-        return children.length ? [{ ...item, items: children }] : [];
+        const children = mapGroup(item.items, [...parents, item], omitted);
+        return !omitted && children.length ? [{ ...item, items: children }] : [];
       }
       if (item.kind === 'member' || item.kind === 'select') {
-        return [{ ...item, rules: mapAssertions(item.rules, visit, [...parents, item], replacements) }];
+        const children = mapRules(item.rules, [...parents, item], omitted);
+        return omitted ? [] : [{ ...item, rules: children }];
       }
-      return visit(item, parents) === null ? [] : [item];
+      return visit(item, parents, omitted) === null ? [] : [item];
     });
   }
-  return rules.flatMap((rule): Rule[] => {
-    if (rule.kind === 'filter' || rule.kind === 'select') {
-      return [{ ...rule, rules: mapAssertions(rule.rules, visit, [...path, rule], replacements) }];
-    }
-    if (rule.kind === 'group') {
-      const items = mapGroup(rule.items, [...path, rule]);
-      return items.length ? [{ ...rule, items }] : [];
-    }
-    const value = visit(rule, path);
-    if (value === null) return [];
-    if (value !== undefined && rule.kind === 'measure') {
-      const replacement = { ...rule, pixels: value };
-      replacements?.add(replacement);
-      return [replacement];
-    }
-    return [rule];
-  });
+
+  function mapRules(items: Rule[], path: Branch[], removedParent: boolean): Rule[] {
+    return items.flatMap((rule): Rule[] => {
+      // Visit omitted branches too, so an overlapping edit cannot silently retarget a sibling.
+      const omitted = transform.omitRule?.(rule, path, removedParent) || removedParent;
+      if (rule.kind === 'filter' || rule.kind === 'select') {
+        const children = mapRules(rule.rules, [...path, rule], omitted);
+        return omitted ? [] : [{ ...rule, rules: children }];
+      }
+      if (rule.kind === 'group') {
+        const items = mapGroup(rule.items, [...path, rule], omitted);
+        return !omitted && items.length ? [{ ...rule, items }] : [];
+      }
+      const value = visit(rule, path, omitted);
+      if (omitted || value === null) return [];
+      if (value !== undefined && rule.kind === 'measure') {
+        const replacement = { ...rule, pixels: value };
+        transform.replacements?.add(replacement);
+        return [replacement];
+      }
+      return [rule];
+    });
+  }
+  return mapRules(rules, [], false);
 }
 
 export function branchName(branch: Branch, group?: string): string {

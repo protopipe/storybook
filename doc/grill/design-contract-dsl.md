@@ -579,3 +579,17 @@ ordered conflict first failed because it reached view preparation. The final
 TypeScript and build checks passed, as did 32 Node checks, 87 Cucumber scenarios
 with 640 steps, and 26 Playwright regressions. The DSL feature gained 11
 executable examples. Sol approved the implemented scope.
+
+### Ruleset omission at an object path
+
+The requester confirmed that `without "Touchbutton" of "MobileFirst"`
+inside `except` and `its "buyButton"` affects only that object path of the
+comparison. The same ruleset can still apply to `cancelButton`. The examples
+cover locally applied rules, a ruleset that contributes both button selectors
+from the root, an independently required selector and a stale path.
+
+The focused Cucumber example exposed the unsupported omission and passed after
+the implementation. TypeScript and the build passed. The full Cucumber suite
+passed 91 scenarios and 676 steps in Chromium, including four new examples.
+Sol approved the scoped omission after verifying provenance and overlapping
+edit handling.
