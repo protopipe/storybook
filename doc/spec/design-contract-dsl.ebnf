@@ -8,10 +8,15 @@ comparison         = "is", "similar", "to", name, EOL,
 comparison_item    = exception_block | omission, EOL ;
 exception_block    = "except", [ "in", ruleset_reference ], EOL,
                      INDENT, exception_item, { exception_item }, DEDENT ;
-exception_item     = replacement, EOL | "without", predicate_key, EOL ;
+exception_item     = replacement, EOL | "without", predicate_key, EOL
+                   | exception_target, exception_scope ;
+exception_target   = selector | condition | "all", name, [ "grouped", "by", axis ]
+                   | edge, ( name | axis ) ;
+exception_scope    = EOL, INDENT, exception_item, { exception_item }, DEDENT ;
 replacement        = property, bound, length, [ "instead", "of", length ] ;
 omission           = "without", ( predicate_key | ruleset_reference ) ;
-predicate_key      = ( "minimum" | "maximum" ), property ;
+predicate_key      = ( "minimum" | "maximum" | "exact" ), property
+                   | "minimum", "count", "of", name | observation | collective_key ;
 
 object_block       = EOL, INDENT, object_item, { object_item }, DEDENT ;
 object_item        = assertion, EOL | count_check, EOL | application, EOL
@@ -37,8 +42,8 @@ row_item           = group_item | object_selection | edge, name, object_block ;
 axis               = "row" | "column" ;
 edge               = "first" | "last" ;
 
-assertion          = measurement | visibility | viewport | fold | interaction
-                   | "no", "horizontal", "overflow" ;
+assertion          = measurement | observation ;
+observation        = visibility | viewport | fold | interaction | "no", "horizontal", "overflow" ;
 measurement        = property, ( bound, length | length ) ;
 bound              = "at", ( "least" | "most" ) ;
 property           = dimension | "padding" | "font", "size" ;
@@ -49,6 +54,7 @@ viewport           = ( [ "fully" | "partially" ], "in" | "outside" ), "viewport"
 fold               = ( "above" | "below" | "across" ), "the", "fold" ;
 interaction        = "enabled" | "disabled" | "clickable" ;
 collective         = equality, [ "within", length ] | "not", "overlapping" ;
+collective_key     = equality | "not", "overlapping" ;
 equality           = "same", dimension | "aligned", "top" | "equally", "spaced" ;
 
 name               = QUOTED_NAME ;

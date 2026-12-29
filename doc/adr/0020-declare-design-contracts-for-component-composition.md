@@ -39,7 +39,7 @@ pointer input. External objects remain outside the assertion's addressable
 scope. Ordinary framework tests remain independent.
 
 The composition selects usage contexts and scenarios. Each instance resolves
-its own named scenario and test data. A context supplies the viewport and tags.
+its own named scenario and test data. The `when` block selects by scenario name. A context supplies the viewport and tags.
 A tag applies to every selected context carrying it. Valid checks with no
 matching selected context are untested. Invalid static references are
 publisher errors. Required rendered targets are resolved during execution.
@@ -61,10 +61,12 @@ creates no obligation. References inside a ruleset resolve in its declaring
 design and its assertions run where applied. Available designs and rulesets
 are referenceable. Organizations govern access to artifacts outside the DSL.
 
-Use `is similar to` for whole-design comparisons. Use `except`, optionally
+Use `is similar to` for whole-design comparisons. Multiple templates may
+contribute requirements. All applicable assertions must hold together.
+A contradiction prevents contract resolution. Use `except`, optionally
 with `instead of`, to replace a matching requirement. Use
 `except in "Ruleset" of "Design"` to target one source and `without` to omit
-a predicate or ruleset contribution. Resolve exceptions against the template
+any assertion or an entire ruleset contribution. Resolve exceptions against the template
 before rendering. Reject missing or ambiguous matches and replacements blocked
 by remaining requirements. Exceptions affect only the variant's comparison.
 
@@ -79,7 +81,8 @@ pointer input across its entire intended interaction area at the current
 position. Continuous scrolling checks belong in independent framework tests.
 
 Visual grouping uses positive overlap on the grouping axis and requires unique
-membership. Selection within a group follows visual reading order. Geometric
+membership. Row grouping fails when two selected objects' layout bounds
+intersect in positive area. Selection within a group follows visual reading order. Geometric
 equality defaults to a 0.5 px tolerance, overridable with `within`. Minimum
 requirements keep their literal threshold.
 

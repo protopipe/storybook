@@ -40,10 +40,19 @@ brackets for optional parts and braces for repetition. Uppercase names are token
 - `when "Scenario"` selects by the instance's scenario name. `on tag`
   selects every chosen usage context with that exact tag. Nested filters
   intersect. Publishers resolve static references before publication.
+- For `grouped by row`, fail grouping if two selected objects' layout
+  bounds have a positive-area intersection. Report the overlapping objects.
+  Selections and assertions inside the failed grouping remain unevaluated.
+  Edge contact has zero area. Side-by-side objects can share a row when their
+  vertical spans overlap. Each object still requires unique row membership.
 - For `first row` and `last column`, the axis must match the enclosing
   grouping axis. A quoted name selects a member. A bare axis selects a
   group. At the grouping level a member selection is applied in every group.
-  Inside a selected group it is applied to that group alone.
+  Inside a selected group it is applied to that group alone. If members share
+  the selected visual edge, apply the nested checks to every tied member.
+  Each member must satisfy the checks. Member selection is independent of DOM
+  and stacking order. Unique assignment of each member to a group remains a
+  separate requirement.
 - An `at` block prepares a view. A named scroll target must resolve exactly
   once in the current scope. The runner evaluates checks at the resulting
   position. Fold checks use the initial viewport. Viewport checks use the
@@ -80,16 +89,57 @@ to the Page. At that view, the full pointer interaction area must be reachable.
 
 | Topic | Position in this draft |
 | --- | --- |
-| Scenario keyword | `when "Scenario"` follows Getting Started. Earlier discussion also used `in "Scenario"`. Confirm `when` before freezing the grammar. |
-| Qualified exception placement | The grammar covers the root comparison and a flat list of changes for a source. The acceptance semantics already require matching application scope and conditions. Syntax to target a nested object or a particular condition in a comparison needs review. |
-| Comparison cardinality and cycles | The draft admits multiple comparisons as statements. Whether more than one template is allowed, and cycle diagnostics for comparison and reuse, need agreement. |
-| Predicate vocabulary | The draft lists the phrases used by the current discovery and acceptance examples. Omission and replacement cover numeric bounds. A broader predicate naming scheme, additional units and standalone named invariants need separate decisions. |
-| Token conventions | ASCII keywords/tags, decimal spelling, count words, nonempty blocks and the quote rules are initial grammar choices. Review escapes, comments and file naming before publishing a version. |
-| Observational precision | The acceptance draft sets the effect of blocked interaction areas, overlap and ambiguous grouping. Adapter conformance still needs fixtures for chain overlaps, axis ties, spacing direction and the measurement of strict numeric equality. |
+| Nested exception targeting | Rounds 8 and 18.10 settle source qualification and matching by scope and conditions. Their literal example targets the root. The proposed nested example below makes the same rule addressable in EBNF. |
+| Token conventions | ASCII keywords and tags, decimal spelling, count words, nonempty blocks and the quote rules remain draft choices. Review escapes, comments and file naming before publishing a version. |
+
+### Scenario spelling and multiple templates
+
+`when "Scenario"` is the scenario filter.
+
+Each comparison contributes its resolved requirements after its own exceptions.
+All applicable assertions must be satisfied together. A contradiction blocks
+the contract. Separate scopes or mutually exclusive conditions can carry
+different requirements. The order of comparisons grants no precedence.
+
+### Omitting assertions from a comparison
+
+`without` can remove any assertion contributed by the comparison. The draft
+uses its predicate as the key, for example `without clickable` or
+`without same width`. Use `minimum width`, `maximum width` and
+`exact width` to distinguish numeric forms, and `minimum count of "card"`
+to target an explicit cardinality assertion. When an assertion has a
+parameter such as a length or tolerance, the key identifies the assertion
+kind independently of that parameter. Equivalent spellings such as
+`visible` and `fully visible` refer to the same predicate. Existing
+stale and ambiguous match checks apply. Omitting an assertion affects only
+the referenced comparison. Required object selections, direct ruleset
+applications and inherited component contracts retain their own semantics.
+
+### Nested targeting proposal
+
+A qualified block names the source ruleset. Inside it, use the same object
+selectors and conditions as in the template. The scope and conditions identify
+the requirement to change. In this example the ruleset contributes a minimum
+width to the same button on mobile and desktop. The edit targets only mobile.
+
+```text
+Design of "ExperimentCard"
+  is similar to "StrategyCard"
+    except in "Touchbutton" of "MobileFirst"
+      on mobile
+        its "buyButton"
+          width at least 30px instead of 44px
+```
+
+The proposed outcome is mobile at least 30px and desktop at least 44px.
+A missing object path, condition or predicate produces a stale exception
+error at contract resolution. Keep this syntax under review until the nested
+examples are agreed.
+
 
 ## Acceptance cross-check
 
-The following table follows the order of the 35 rules in the Cucumber draft.
+The following table follows the order of the 44 rules in the Cucumber draft.
 An outline row counts as one example. The syntax column points to productions
 or lexical rules. The remaining outcome is checked at binding, rendering,
 build integration or conformance time.
@@ -131,13 +181,24 @@ build integration or conformance time.
 | A qualified exception block targets one ruleset in a comparison | 2 | `exception_block` with `in` accepts the shared fixture. Conflicts with Accessibility are resolution failures. |
 | A component can define stable invariants without a design contract | 1 | A component can omit the design file. Data schema validation belongs to its own contract. |
 | An experiment preserves the guarantees of each selected artifact and its composition | 2 | Experiment assignment and preservation of other guarantees belong to artifact selection and integration. |
+| A design can combine compatible comparison templates | 4 | Repeated comparison statements retain jointly applicable requirements. |
+| When selects the named scenario of the scoped instance | 1 | A scenario filter binds to the object scope in which it appears. |
+| A nested exception affects only the matching application of its source | 3 | Proposed nested exception scopes identify the intended source application. |
+| Reference cycles are reported before rendering | 3 | An active reference cycle fails before rendering and names the chain. |
+| Ambiguous overlapping groups fail before collective assertions | 3 | A bridging span qualifies for both groups and fails unique assignment. The collective check remains unevaluated. |
+| Row grouping rejects objects whose layout bounds overlap in area | 2 | Cards in the same CSS grid cell fail grouping. Edge contact is valid. |
+| Equal spacing compares consecutive edge gaps within each group | 8 | Spacing measures adjacent edges per visual group. |
+| Equality tolerances apply to the full spread of measurements | 5 | Group equality compares the full spread. Exact width uses the measured value. |
+| Any assertion can be omitted from a template comparison | 2 | `predicate_key` covers observation, measurement, count and collective predicates. |
 
-The Cucumber source includes four literal DSL fixtures. The syntax review
+The original Cucumber draft includes four literal DSL fixtures. The syntax review
 accepts the valid dedent and the qualified exception background. It rejects
-the unclosed quote and the misaligned dedent. The other rules express some
-or all of their contract inputs in prose. The table traces that prose to
+the unclosed quote and the misaligned dedent. The grammar review adds literal fixtures for multiple comparisons, child
+scenario filters and nested exception targeting. Other rules still express
+some or all of their contract inputs in prose. The table traces that prose to
 the relevant productions and behavior. The Gherkin parser verified the
-examples and their counts. DSL syntax was reviewed by inspection.
+examples and their counts. DSL syntax was reviewed by inspection. The draft has 103 examples,
+including 3 boundary proposals pending agreement.
 
 Before promoting the feature, turn representative prose inputs into literal
 contract fixtures and add positive and negative cases for the lexical choices

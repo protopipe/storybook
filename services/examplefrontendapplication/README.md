@@ -204,3 +204,28 @@ published CSS is available to other consumers. Page and child packages are
 published independently and the Page refers to versioned child IDs. CDN paths
 follow the asset type and full component ID. See the artifact repository guide
 for the URL layout.
+
+## Check design contracts during the preview build
+
+Pass a contract source with `--design-contract CLASS=FILE`. The class identifies
+the component root and matches the name in the contract's `Design of` header.
+Repeat the flag for additional contracts. Use `--design-root CLASS` for a
+component boundary without a contract. The file path is relative to the
+application workspace when invoking the command below.
+
+```text
+Design of "card"
+  padding at least 16px
+```
+
+Save this example to a file that the build can read.
+
+```sh
+npm run build --workspace=@protopipe/examplefrontendapplication -- --design-contract card=path/to/card.contract
+```
+
+The build checks all Cockpit scenarios at the desktop and mobile viewports
+before exporting the prepared HTML. Failed assertions exit with an error and
+identify the view and component. The checked build requires Playwright
+Chromium. `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` can select an existing browser.
+The artifact repository packaging command currently uses its existing pipeline.

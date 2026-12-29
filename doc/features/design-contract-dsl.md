@@ -3,7 +3,7 @@
 These examples capture agreed behavior from the [Grill Session](../grill/design-contract-dsl.md).
 They are proposed Cucumber wording for review. They do not run in the acceptance suite.
 Start with the first rule. The remaining examples document decisions for later work.
-The round tags trace each rule to the conversation. Gherkin describes behavior
+The round tags trace each rule to the conversation. Examples tagged `@boundary_proposal` await agreement. Gherkin describes behavior
 of the language, while component authors write the compact design DSL.
 
 ```gherkin
@@ -301,6 +301,7 @@ Feature: Verify design guarantees in a composed page
 
     Example: A shifted card exposes an alignment defect
       Given cards A, B and C are each 100 pixels tall in one grid
+      And the cards occupy disjoint horizontal spans
       And A and B start at the same height while C starts 20 pixels lower
       When the grid groups the three cards by row
       Then A, B and C belong to the same row
@@ -326,8 +327,9 @@ Feature: Verify design guarantees in a composed page
   @round16_4
   Rule: Any positive overlap along the grouping axis counts
 
-    Scenario Outline: Two cards overlap by one pixel or just touch
+    Scenario Outline: Heights share one pixel or just meet
       Given a grid contains only two cards that are each 100 pixels tall
+      And their horizontal spans are disjoint
       And the second card starts <offset> pixels below the top of the first
       When the grid groups both cards by row
       Then the number of rows is <rows>
@@ -601,6 +603,266 @@ Feature: Verify design guarantees in a composed page
       When the experimental variant supplies a nonempty label but hides the button
       Then the label passes input validation
       And the inherited button visibility check fails the integration build
+
+  @grammar_review
+  Rule: A design can combine compatible comparison templates
+
+    Example: Both templates contribute independent bounds
+      Given the variant declares
+        """
+        Design of "ExperimentCard"
+          is similar to "TouchCard"
+          is similar to "CompactCard"
+        """
+      And TouchCard requires root width at least 44px
+      And CompactCard requires root width at most 60px
+      When the comparison resolves
+      Then the variant permits root widths from 44px through 60px
+      And reversing the two comparisons produces the same requirements
+
+    Example: Two templates contradict each other on the same object
+      Given one template requires buyButton width at least 44px on mobile
+      And another template requires buyButton width at most 36px on mobile
+      When a variant compares with both templates
+      Then resolution fails before rendering
+
+    Example: Different scenarios can have different bounds
+      Given one template requires root width at least 44px when Ready
+      And another template requires root width at most 36px when Loading
+      When a variant compares with both templates
+      Then both bounds are retained under their respective scenarios
+
+    Example: Different tags can overlap in one usage context
+      Given a Compact Phone context is tagged mobile and compact
+      And one template requires root width at least 44px on mobile
+      And another template requires root width at most 36px on compact
+      When a variant compares with both templates
+      Then the bounds conflict for Compact Phone
+
+  @grammar_review
+  Rule: When selects the named scenario of the scoped instance
+
+    Example: A child matches independently of its Page scenario
+      Given the Page scenario is Default
+      And its two cards use Selected and Default respectively
+      And the Page contract contains
+        """
+        Design of "GridPage"
+          each "Card"
+            when "Selected"
+              width at least 44px
+        """
+      When both cards render at 40px wide
+      Then only the Selected card fails the width check
+
+  @boundary_proposal
+  Rule: A nested exception affects only the matching application of its source
+
+    Background:
+      Given StrategyCard applies Touchbutton of MobileFirst to buyButton on mobile and desktop
+      And StrategyCard also applies it to cancelButton on mobile
+      And each application requires width at least 44px
+
+    Example: A mobile exception leaves the two other applications intact
+      Given the variant declares
+        """
+        Design of "ExperimentCard"
+          is similar to "StrategyCard"
+            except in "Touchbutton" of "MobileFirst"
+              on mobile
+                its "buyButton"
+                  width at least 30px instead of 44px
+        """
+      When the comparison resolves
+      Then buyButton requires 30px on mobile and 44px on desktop
+      And cancelButton still requires 44px on mobile
+
+    Example: Removing the targeted application leaves a stale exception
+      Given the variant targets Touchbutton of MobileFirst on buyButton on mobile
+      And the template removes only that application
+      When the comparison resolves
+      Then the missing mobile buyButton requirement fails resolution
+
+    Example: Another template still blocks the requested deviation
+      Given the variant lowers the mobile buyButton minimum from 44px to 30px in StrategyCard
+      And a second template independently requires 36px for buyButton on mobile
+      When both comparisons resolve
+      Then resolution fails because the second template still excludes 30px
+
+  @grammar_review
+  Rule: Reference cycles are reported before rendering
+
+    Scenario Outline: A reference leads back to an active definition
+      Given A references B through <reference>
+      And B references A through <reference>
+      When the publisher resolves A
+      Then resolution fails with the chain A, B, A
+
+      Examples:
+        | reference     |
+        | follows       |
+        | is similar to |
+
+    Example: Two branches reach a shared definition
+      Given a design follows Touch and Compact
+      And both rulesets follow the same Spacing ruleset
+      When the publisher resolves the design
+      Then Spacing resolves through both branches without a cycle error
+
+  @grammar_review
+  Rule: Ambiguous overlapping groups fail before collective assertions
+
+    Scenario Outline: One item bridges two otherwise separate groups
+      Given items A, B and C span 0 to 10px, 9 to 19px and 18 to 28px along the <axis>
+      And the items are separated along the perpendicular axis
+      When the contract groups them by <group>
+      Then grouping fails because B overlaps both groups and has no unique assignment
+      And the collective assertion is unevaluated
+
+      Examples:
+        | axis       | group  |
+        | vertical   | row    |
+        | horizontal | column |
+
+    Example: All three objects share a positive span
+      Given the vertical spans of A, B and C are 0 to 10px, 5 to 15px and 9 to 19px
+      And their horizontal spans are disjoint
+      When the contract groups them by row
+      Then one row contains A, B and C
+
+  @grammar_review
+  Rule: Row grouping rejects objects whose layout bounds overlap in area
+
+    Example: Two cards explicitly share one CSS grid cell
+      Given this rendered markup and stylesheet
+        """html
+        <style>
+          .CardGrid { display: grid; direction: ltr; }
+          .CardGrid > .card {
+            grid-area: 1 / 1;
+            justify-self: start;
+            align-self: start;
+            height: 40px;
+          }
+          #a { width: 80px; }
+          #b { width: 120px; }
+        </style>
+        <div class="CardGrid">
+          <div class="card" id="a">A</div>
+          <div class="card" id="b">B</div>
+        </div>
+        """
+      And the design checks
+        """
+        Design of "CardGrid"
+          all "card" grouped by row
+            first "card"
+              width at least 100px
+        """
+      When the contract groups the cards by row
+      Then grouping fails because the layout bounds of cards A and B overlap in area
+      And the first card selection and width check remain unevaluated
+
+    Example: Adjacent cards share an edge
+      Given two cards share a vertical span
+      And their horizontal spans are 0 to 80px and 80 to 160px
+      When the contract groups them by row
+      Then grouping succeeds and both cards belong to the same row
+
+  @grammar_review
+  Rule: Equal spacing compares consecutive edge gaps within each group
+
+    Scenario Outline: Different object sizes with equal edge gaps
+      Given a visual <group> contains objects spanning 0 to 20px, 30 to 60px and 70 to 110px along its reading axis
+      When the contract checks equally spaced within the <group>
+      Then the spacing check passes because both gaps are 10px
+
+      Examples:
+        | group  |
+        | row    |
+        | column |
+
+    Example: Row wrapping starts a new gap sequence
+      Given two rows each have two cards
+      And their respective horizontal gaps are 8px and 16px
+      When the contract groups the cards by row and checks equally spaced
+      Then each row passes its own spacing check
+
+    Scenario Outline: Spacing uses the same gaps in either reading direction
+      Given three cards in one row have consecutive horizontal gaps of 8px and <gap>
+      And the row uses <direction> reading order
+      When the contract checks equally spaced
+      Then the spacing check <result>
+
+      Examples:
+        | gap    | direction     | result |
+        | 8.50px | left-to-right | passes |
+        | 8.50px | right-to-left | passes |
+        | 8.51px | left-to-right | fails  |
+        | 8.51px | right-to-left | fails  |
+
+    Example: Adjacent edges can have equally zero gaps
+      Given three cards in a row have consecutive horizontal gaps of 0px and 0px
+      When the contract checks equally spaced
+      Then the spacing check passes
+
+  @grammar_review
+  Rule: Equality tolerances apply to the full spread of measurements
+
+    Scenario Outline: Adjacent differences are inside the tolerance
+      Given three card widths are 100px, 100.25px and <third>
+      When the contract checks same width with the default tolerance
+      Then the result is <result>
+
+      Examples:
+        | third    | result  |
+        | 100.50px | passing |
+        | 100.51px | failing |
+
+    Scenario Outline: An exact width uses the measured value
+      Given buyButton measures <width> wide
+      When the contract checks "width 44px"
+      Then the width check <result>
+
+      Examples:
+        | width   | result |
+        | 44.00px | passes |
+        | 44.01px | fails  |
+        | 43.99px | fails  |
+  @grammar_review
+  Rule: Any assertion can be omitted from a template comparison
+
+    Example: Omit clickability while keeping visibility
+      Given StrategyCard requires buyButton to be visible and clickable
+      And ExperimentCard declares
+        """
+        Design of "ExperimentCard"
+          is similar to "StrategyCard"
+            except
+              its "buyButton"
+                without clickable
+        """
+      When the comparison resolves
+      Then the comparison requires buyButton to be visible
+      And it contributes no clickability assertion for buyButton
+      And StrategyCard still requires both assertions
+
+    Example: Omit a collective assertion and an explicit minimum count
+      Given StrategyGrid requires at least three cards
+      And it checks same width and not overlapping across all cards
+      And ExperimentGrid declares
+        """
+        Design of "ExperimentGrid"
+          is similar to "StrategyGrid"
+            except
+              without minimum count of "card"
+              all "card"
+                without same width
+        """
+      When ExperimentGrid renders two nonoverlapping cards of different widths
+      Then the comparison passes its overlap check
+      And it contributes neither a minimum count nor a same width check
+
 ```
 
 ## Handoff

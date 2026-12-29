@@ -457,9 +457,35 @@ For the “Inherited Component Invariants” handoff, composition preserves all 
 
 Under M-020, an experiment changes the selected artifact through explicit substitution. The variant's own guarantees apply wherever it is selected. The original artifact retains its guarantees wherever it remains in use. Independent requirements of the surrounding composition and guarantees of unchanged descendants remain binding in both cases. Experiment assignment alone cannot waive a check.
 
+### Grammar review decisions from the requester
+
+A design may compare with several templates. All applicable assertions must
+hold together and contradictions are errors. Use `when "Scenario"` for
+scenario filters. The language has one scenario filter spelling.
+
+The requester confirmed that `without` may omit any assertion from a
+comparison. The existing matching and scope rules apply.
+
+The requester confirmed that an object qualifying for two separate groups
+cannot be assigned uniquely. Equal spacing compares adjacent edge gaps per
+visual group. Group equality compares the full measurement spread and exact
+width uses the measured value. Cycles fail resolution with the reference
+chain.
+
+The requester directs row grouping to fail when selected objects overlap
+in area. The draft measures this using their layout bounds. Side-by-side
+objects with overlapping vertical spans can still form a row. Edge contact
+is allowed. Two cards in the same CSS grid cell fail grouping before
+`first` or `last` can select them.
+
+Rounds 8 and 18.10 already establish source-qualified exceptions and matching
+by scope and conditions. The nested worked example in the grammar draft
+proposes spelling the target with the same selectors and conditions as in
+the template.
+
 ### Decisions still needed
 
-- **Architecture review.** Review the [EBNF draft and acceptance cross-check](../spec/design-contract-dsl.md), including the scenario keyword, nested exception targeting and token conventions. Storybook replay remains future integration work.
+- **Architecture review.** Review the [EBNF draft and acceptance cross-check](../spec/design-contract-dsl.md), including the proposed nested exception syntax and token conventions. Storybook replay remains future integration work.
 
 ## Design handoff
 
@@ -474,3 +500,31 @@ and explicit experimental substitution. The parent session record was not
 found in this repository. The handoff is recorded here.
 
 At the round 18.12 checkpoint, the repository-pinned Cucumber Gherkin parser parsed and compiled the draft into 72 examples under 35 rules. Each rule has examples. No binding check, behavioral test or browser test has run.
+
+## Delivery checkpoint
+
+The [executable feature](../../tests/bdd/features/design-contract-dsl.feature)
+covers the first browser adapter slices. An RFA composition checks every
+rendered card against its own contract through the contractless grid. The
+suite also checks a weaker parent requirement, component boundaries, required
+and optional selection, minimum counts, group tolerances, named scenarios,
+usage tags, lexical ruleset resolution, invalid input and visual rows.
+
+The first focused WIP run failed on missing per-card results. The next
+focused run passed both checks after the browser adapter was connected.
+The weaker-parent and row-alignment examples also exposed missing support
+in focused WIP runs. Completed examples now run in the standard profile.
+
+Verification on the Cloud workspace used the installed Chromium through
+`PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH`. TypeScript checking passed and
+`npm test` passed all 32 Node checks. The standard Cucumber run passed all
+44 scenarios and 292 steps, including 17 Design Contract scenarios. Playwright
+passed all 26 browser regression checks. An explicit Cockpit preview build rejected an impossible card width before
+writing the preview and exported the same three scenarios with a passing
+contract. Sol reviewed the implemented scope after the selector, diagnostic
+and static resolution fixes.
+
+This checkpoint covers a subset of the [language draft](../spec/design-contract-dsl.md).
+Comparison templates and exceptions, column grouping and ordered selection,
+interaction and scroll observations, and artifact packaging and broader
+adapter conformance remain open.

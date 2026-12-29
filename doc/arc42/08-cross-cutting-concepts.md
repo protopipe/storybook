@@ -216,3 +216,16 @@ render. A comparison variant may cite a design and declare explicit deviations.
 Experiment substitution uses the selected artifact's contract and preserves
 the rest of the composition's guarantees. See
 [Noesis M-020](https://github.com/protopipe/noesis/blob/main/doc/07_mechanics/approved/M-020_no-experiment_without_stable-invariants.md).
+
+### First browser adapter slice
+
+The frontend tooling compiles a subset of Design Contract DSL and evaluates it
+against prepared Playwright views. The [Cockpit preview build](../../services/examplefrontendapplication/README.md#check-design-contracts-during-the-preview-build)
+accepts explicit contract sources and class-based component boundaries.
+It validates those sources before rendering and checks the prepared views
+before exporting. Current coverage includes required and optional selectors,
+cardinality, measurements, usage tags, scenario filters, rulesets and geometric
+row checks. Unsupported statements cause a syntax error.
+
+Artifact discovery and packaging integration, comparisons and exceptions,
+scroll and interaction assertions, and full adapter conformance are future work.

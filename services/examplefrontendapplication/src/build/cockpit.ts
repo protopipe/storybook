@@ -79,12 +79,28 @@ export function instantiate(tree: Map<string, string>) {
 function escapeHtml(value: string) {
   return value.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 }
-export function build({ output = path.join(root, 'dist'), state }: {output?: string; state?: string} = {}) {
-  if (state && !story.states.some(item => item.id === state)) throw new Error(`Unknown cockpit state: ${state}`);
-  // Always export all linked states; --state selects the entry page only.
-  const states = story.states.map(item => ({ ...item, data: loadState(item.id) }));
+export function prepareCockpitBuild() {
   const tree = compileCockpitTree();
   const render = instantiate(tree);
+  const states = story.states.map(item => {
+    const data = loadState(item.id);
+    const html = render(pageId, { data });
+    if (/<script\b/i.test(html)) throw new Error('Pure page RFA must not emit interaction scripts');
+    return { ...item, data, html };
+  });
+  return { states, tree };
+}
+
+export function build({
+  output = path.join(root, 'dist'), state, prepared,
+}: {
+  output?: string;
+  state?: string;
+  prepared?: ReturnType<typeof prepareCockpitBuild>;
+} = {}) {
+  if (state && !story.states.some(item => item.id === state)) throw new Error(`Unknown cockpit state: ${state}`);
+  // Always export all linked states; --state selects the entry page only.
+  const { states, tree } = prepared ?? prepareCockpitBuild();
   const version = createHash('sha256').update(JSON.stringify([...tree])).digest('hex');
   const pageDir = path.join(output, 'cockpit');
   for (const dir of ['assets', 'contracts', 'mocks']) fs.mkdirSync(path.join(pageDir, dir), { recursive: true });
@@ -119,8 +135,7 @@ export function build({ output = path.join(root, 'dist'), state }: {output?: str
     examples: states.map(item => ({ state: item.id, input: `../mocks/${item.id}.json`, preview: `../${item.id}.html` })),
   });
   for (const item of states) {
-    const html = render(pageId, { data: item.data });
-    if (/<script\b/i.test(html)) throw new Error('Pure page RFA must not emit interaction scripts');
+    const { html } = item;
     fs.writeFileSync(path.join(pageDir, `${item.id}.rfa.html`), html.replace(/[ \t]+$/gm, ''));
     const nav = `<nav aria-label="Story states" style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;background:#0d2420;color:#b6ccc5">Page RFA preview · ${states.map(target => `<a style="display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding:4px 8px;color:#e9f3f0" href="./${target.id}.html"${target.id === item.id ? ' aria-current="page"' : ''}>${escapeHtml(target.name)}</a>`).join('')} · <a style="display:inline-flex;align-items:center;min-height:44px;padding:4px 8px;color:#e9f3f0" href="./contracts/consumer-contract.json">Consumer contract</a></nav>`;
     fs.writeFileSync(path.join(pageDir, `${item.id}.html`), html.replace('<body>', `<body>\n${nav}`).replace(/[ \t]+$/gm, ''));
