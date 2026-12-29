@@ -702,3 +702,20 @@ steps. The focused command-level checks passed ten Chromium cases. Sol
 verified 21 direct Chromium cases on the pointer slice.
 The final build, type check, 32 Node tests and full Chromium Cucumber run
 passed. The Cucumber run executed 128 scenarios and 945 steps.
+
+### Retained failure replay
+
+The build can retain a failed static view with its rendered HTML, assets,
+viewport, scenario, context, instance selector and scroll landing. The report
+uses the configured Storybook base URL. The replay route reads a digest-keyed
+recording independent of current catalog output or author-created revisions.
+It verifies the retained bytes and restores the landing before outlining the
+affected instance. Builds use the same authored preview bytes for the browser
+and the recording. A CI installation must make the recording available to
+the Storybook server that receives the link.
+
+Playwright exercised the route in desktop and mobile projects through a CI
+path prefix. Both opened and reloaded the recorded viewport and landing,
+confirmed the instance marker and refused a changed asset. Sol independently
+verified nested scroll restoration, named landing and invalid recording
+diagnostics against this static replay scope.

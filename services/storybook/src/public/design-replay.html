@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Design contract failure</title>
+<style>
+  body { margin: 1rem; font: 1rem system-ui, sans-serif; color: #182033; }
+  h1 { font-size: 1.25rem; }
+  iframe { display: block; border: 0; background: white; }
+  #surface { overflow: auto; border: 1px solid #c7ced8; }
+</style>
+<main>
+  <h1>Design contract failure</h1>
+  <p id="failure" role="status">Loading recorded view…</p>
+  <p id="context"></p>
+  <div id="surface" hidden>
+    <iframe id="preview" title="Recorded view" sandbox="allow-same-origin"></iframe>
+  </div>
+</main>
+<script type="module" src="../../design-replay.js"></script>
+</html>

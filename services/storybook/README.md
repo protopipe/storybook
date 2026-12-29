@@ -51,6 +51,7 @@ saved authoring state for a standalone GitHub Pages catalog is not implemented.
 | `GET /api/{stories,labs}/{id}/revisions/{revision}` | Resolve and check pinned dependencies |
 | `/artifacts/{applicationId}/...` | Current built example outputs |
 | `/snapshots/{stories,labs}/{id}/{revision}/...` | Immutable copied outputs |
+| `/design-checks/{digest}/` | Retained failing design check and its recorded browser view |
 
 Story creation supplies `title`, `applicationId`, `componentId`, and ordered
 `stateIds`. Lab creation supplies the same identity fields and `stateId`.
@@ -61,6 +62,22 @@ is not implemented. Deeplinks use `?story={id}&revision={n}` or
 A manifest is a local frontend discovery protocol, not ProtoCatalog's global
 feature/contract graph. ProtoCatalog integration and ownership schemas remain
 separate design questions.
+
+### Replaying design contract failures
+
+The Cockpit build prints a Replay URL for failed assertions. Storybook opens
+the retained HTML at the checked viewport and scroll landing and outlines
+the contract's component instance. Each recording pins the scenario, context
+tags, HTML and assets. Storybook verifies those files before replay and
+records these views separately from author-created Stories and Labs.
+
+For CI, set `STORYBOOK_BASE_URL` on the build to the deployed Storybook URL and
+provide `STORYBOOK_DESIGN_REPLAY_DIR` to the build and server. Alternatively,
+publish the contents of the build's replay directory into the replay
+directory that the server reads. The default directory is the
+`design-checks` subdirectory of Storybook's data directory. The default URL
+is `http://localhost:3000`. A reverse proxy can expose the replay routes
+under a path prefix by forwarding the request after removing the prefix.
 
 ## Testing
 

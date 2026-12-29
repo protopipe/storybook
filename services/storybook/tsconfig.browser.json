@@ -5,6 +5,6 @@
     "module": "ES2022", "moduleResolution": "Bundler",
     "rootDir": "src", "outDir": ".build", "types": []
   },
-  "include": ["src/public/app.ts", "src/models.ts"],
+  "include": ["src/public/app.ts", "src/public/design-replay.ts", "src/models.ts"],
   "exclude": ["node_modules", ".build"]
 }

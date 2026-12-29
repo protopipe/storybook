@@ -23,6 +23,7 @@ export interface DesignCheck {
   contract: string;
   object: string;
   instance: string;
+  landing: Landing[];
   passed: boolean;
   message: string;
 }
@@ -87,7 +88,7 @@ async function evaluateInstance(
   function report(owner: RenderedObject, object: string, passed: boolean, message: string) {
     checks.push({
       contract, instance: owner.selector, scenario: owner.scenario ?? context.scenario,
-      object, passed, message,
+      object, passed, message, landing: [...steps],
     });
   }
 
