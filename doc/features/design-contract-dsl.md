@@ -104,7 +104,7 @@ Feature: Verify design guarantees in a composed page
 
     Example: A guarded exception detects a changed value
       Given the template minimum width changed from 44 to 48 px
-      When the variant requires "width at least 30px instead of 44px"
+      When the variant uses "except width at least 30px instead of 44px"
       Then the build fails during contract resolution
 
     Example: A removed minimum leaves a stale exception
@@ -550,7 +550,7 @@ Feature: Verify design guarantees in a composed page
       And the invalid version cannot be published
 
   @round18_10
-  Rule: A qualified exception block targets one ruleset in a comparison
+  Rule: A qualified exception targets one ruleset in a comparison
 
     Background:
       Given StrategyCard follows Touchbutton of MobileFirst
@@ -559,9 +559,8 @@ Feature: Verify design guarantees in a composed page
         """
         Design of "ExperimentCard"
           is similar to "StrategyCard"
-            except in "Touchbutton" of "MobileFirst"
-              width at least 30px instead of 44px
-              height at least 30px
+            except in "Touchbutton" of "MobileFirst" width at least 30px instead of 44px
+            except in "Touchbutton" of "MobileFirst" height at least 30px
         """
 
     Example: Both changes target the same source
@@ -668,10 +667,9 @@ Feature: Verify design guarantees in a composed page
         """
         Design of "ExperimentCard"
           is similar to "StrategyCard"
-            except in "Touchbutton" of "MobileFirst"
-              on mobile
-                its "buyButton"
-                  width at least 30px instead of 44px
+            on mobile
+              its "buyButton"
+                except in "Touchbutton" of "MobileFirst" width at least 30px instead of 44px
         """
       When the comparison resolves
       Then buyButton requires 30px on mobile and 44px on desktop
@@ -838,9 +836,8 @@ Feature: Verify design guarantees in a composed page
         """
         Design of "ExperimentCard"
           is similar to "StrategyCard"
-            except
-              its "buyButton"
-                without clickable
+            its "buyButton"
+              except without clickable
         """
       When the comparison resolves
       Then the comparison requires buyButton to be visible
@@ -854,10 +851,9 @@ Feature: Verify design guarantees in a composed page
         """
         Design of "ExperimentGrid"
           is similar to "StrategyGrid"
-            except
-              without minimum count of "card"
-              all "card"
-                without same width
+            except without minimum count of "card"
+            all "card"
+              except without same width
         """
       When ExperimentGrid renders two nonoverlapping cards of different widths
       Then the comparison passes its overlap check

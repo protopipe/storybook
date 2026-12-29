@@ -24,8 +24,7 @@ function assertionValue(item: Assertion): number {
   return 'tolerance' in item ? item.tolerance : 0;
 }
 
-function parseChange(id: string, line: Line, source?: string): Change {
-  const text = line.text;
+function parseChange(id: string, line: Line, text: string, source?: string): Change {
   const omit = /^without +(.+)$/i.exec(text);
   if (omit) {
     const count = /^minimum +count +of +"([^"]+)"$/i.exec(omit[1]);
@@ -71,31 +70,28 @@ function samePath(left: string[], right: string[]): boolean {
 function parseEdits(id: string, template: string, lines: Line[]) {
   const edits: Edit[] = [];
   const omissions: Omission[] = [];
-  function add(line: Line, path: string[], source?: string) {
-    if (!line.children.length) {
-      const omit = /^without +"([^"]+)"(?: +of +"([^"]+)")?$/i.exec(line.text);
-      if (omit) {
-        const name = `"${omit[1]}" of "${omit[2] ?? template}"`;
-        if (omissions.some(item => item.source === name && item.within === source && samePath(item.path, path)))
-          throw new Error(`Duplicate omission of ${name}`);
-        omissions.push({ path, source: name, within: source, matched: false });
-      } else edits.push({ ...parseChange(id, line, source), path, matches: new Map() });
+  function add(line: Line, path: string[]) {
+    if (line.children.length && !/^except(?: |$)/i.test(line.text)) {
+      const nested = [...path, target(id, line)];
+      for (const child of line.children) add(child, nested);
       return;
     }
-    const nested = [...path, target(id, line)];
-    for (const child of line.children) add(child, nested, source);
-  }
-  for (const line of lines) {
-    const block = /^except(?: +in +"([^"]+)"(?: +of +"([^"]+)")?)?$/i.exec(line.text);
-    if (block && line.children.length) {
-      const source = block[1] && `"${block[1]}" of "${block[2] ?? template}"`;
-      for (const child of line.children) add(child, [], source);
-      continue;
+
+    const edit = /^except +(?:in +"([^"]+)"(?: +of +"([^"]+)")? +)?(.+)$/i.exec(line.text);
+    if (!edit || line.children.length || /^in(?: |$)/i.test(edit[3]))
+      throw new SyntaxError(`${id} line ${line.number}: Expected an inline except edit`);
+    const source = edit[1] && `"${edit[1]}" of "${edit[2] ?? template}"`;
+    const omit = /^without +"([^"]+)"(?: +of +"([^"]+)")?$/i.exec(edit[3]);
+    if (omit) {
+      const name = `"${omit[1]}" of "${omit[2] ?? template}"`;
+      if (omissions.some(item => item.source === name && item.within === source && samePath(item.path, path)))
+        throw new Error(`Duplicate omission of ${name}`);
+      omissions.push({ path, source: name, within: source, matched: false });
+    } else {
+      edits.push({ ...parseChange(id, line, edit[3], source), path, matches: new Map() });
     }
-    if (!/^without +/i.test(line.text) || line.children.length)
-      throw new SyntaxError(`${id} line ${line.number}: Expected except block or without`);
-    add(line, []);
   }
+  for (const line of lines) add(line, []);
   return { edits, omissions };
 }
 

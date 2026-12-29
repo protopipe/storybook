@@ -5,14 +5,11 @@ design_item        = ruleset | comparison | object_item ;
 ruleset            = "ruleset", name, object_block ;
 comparison         = "is", "similar", "to", name, EOL,
                      [ INDENT, comparison_item, { comparison_item }, DEDENT ] ;
-comparison_item    = exception_block | omission, EOL ;
-exception_block    = "except", [ "in", ruleset_reference ], EOL,
-                     INDENT, exception_item, { exception_item }, DEDENT ;
-exception_item     = replacement, EOL | omission, EOL
-                   | exception_target, exception_scope ;
+comparison_item    = exception, EOL | exception_target, exception_scope ;
+exception          = "except", [ "in", ruleset_reference ], ( replacement | omission ) ;
 exception_target   = selector | condition | "all", name, [ "grouped", "by", axis ]
                    | edge, ( name | axis ) ;
-exception_scope    = EOL, INDENT, exception_item, { exception_item }, DEDENT ;
+exception_scope    = EOL, INDENT, comparison_item, { comparison_item }, DEDENT ;
 replacement        = property, bound, length, [ "instead", "of", length ] ;
 omission           = "without", ( predicate_key | ruleset_reference ) ;
 predicate_key      = ( "minimum" | "maximum" | "exact" ), property

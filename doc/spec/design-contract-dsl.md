@@ -59,7 +59,7 @@ brackets for optional parts and braces for repetition. Uppercase names are token
   current viewport.
 - Resolve exceptions against the same template before applying the edits.
   Match the predicate and its application scope and conditions. A qualified
-  block limits matching to the given source. An optional old value guards the
+  edit limits matching to the given source. An optional old value guards the
   replacement. Reject stale or ambiguous matches and remaining requirements
   that prevent the stated deviation. Direct applications and contracts
   inherited from rendered components keep their own guarantees.
@@ -106,10 +106,13 @@ different requirements. The order of comparisons grants no precedence.
 
 ### Omitting assertions from a comparison
 
-`without` can remove any assertion contributed by the comparison. The draft
-uses its predicate as the key, for example `without clickable` or
-`without same width`. Use `minimum width`, `maximum width` and
-`exact width` to distinguish numeric forms, and `minimum count of "card"`
+Write one `except` per edit. Use `except without` and the predicate key
+to remove an assertion, for example `except without clickable` or
+`except without same width`. For a replacement, write
+`except width at least 30px instead of 44px`. Put the optional source
+qualifier before the change on the same line. Use `minimum width`,
+`maximum width` and `exact width` to distinguish numeric forms, and
+`minimum count of "card"`
 to target an explicit cardinality assertion. When an assertion has a
 parameter such as a length or tolerance, the key identifies the assertion
 kind independently of that parameter. Equivalent spellings such as
@@ -120,18 +123,18 @@ applications and inherited component contracts retain their own semantics.
 
 ### Nested exception targeting
 
-A qualified block names the source ruleset. Inside it, use the same object
-selectors and conditions as in the template. The scope and conditions identify
-the requirement to change. In this example the ruleset contributes a minimum
-width to the same button on mobile and desktop. The edit targets only mobile.
+Start with the same object selectors and conditions as in the template.
+Under that path, each line starts with `except` and specifies one edit.
+An `in` qualifier on that line identifies the source ruleset. The example
+edits the mobile minimum width for the button. The same ruleset can also
+contribute a separate minimum width on desktop.
 
 ```text
 Design of "ExperimentCard"
   is similar to "StrategyCard"
-    except in "Touchbutton" of "MobileFirst"
-      on mobile
-        its "buyButton"
-          width at least 30px instead of 44px
+    on mobile
+      its "buyButton"
+        except in "Touchbutton" of "MobileFirst" width at least 30px instead of 44px
 ```
 
 The outcome is mobile at least 30px and desktop at least 44px. Repeat the
@@ -141,7 +144,7 @@ produces a stale exception error at contract resolution. Omitting the last
 measurement under `its` still requires the object to be present.
 
 Omit a complete ruleset contribution at a mirrored target path with
-`without "Ruleset" of "Design"`. Under `except` and `its "buyButton"`,
+`except without "Ruleset" of "Design"`. Under `its "buyButton"`,
 the omission applies to `buyButton` in that comparison. The same ruleset
 can still apply to `cancelButton`. The template's own required selector and
 independent assertions stay active. If the omitted ruleset contributed the
@@ -198,7 +201,7 @@ build integration or conformance time.
 | Publishers validate their own contracts and consumers check selected contexts | 3 | `on` and `application` are statically valid constructs. Publisher resolution and consumer coverage have separate outcomes. |
 | Browser diagnostics distinguish repeated instances with CSS selectors | 1 | CSS selectors are diagnostic metadata supplied by the browser adapter. |
 | Design-only components use the regular component lifecycle | 2 | A file can contain only ruleset declarations. Publishing and dependency resolution are build behavior. |
-| A qualified exception block targets one ruleset in a comparison | 2 | `exception_block` with `in` accepts the shared fixture. Conflicts with Accessibility are resolution failures. |
+| A qualified exception targets one ruleset in a comparison | 2 | `exception` with `in` accepts the shared fixture. Conflicts with Accessibility are resolution failures. |
 | A component can define stable invariants without a design contract | 1 | A component can omit the design file. Data schema validation belongs to its own contract. |
 | An experiment preserves the guarantees of each selected artifact and its composition | 2 | Experiment assignment and preservation of other guarantees belong to artifact selection and integration. |
 | A design can combine compatible comparison templates | 4 | Repeated comparison statements retain jointly applicable requirements. |

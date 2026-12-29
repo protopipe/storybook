@@ -742,8 +742,7 @@ Feature: Verify design guarantees in a composed page
         """
         Design of "Variant"
           is similar to "Template"
-            except
-              width at least 30px
+            except width at least 30px
         """
       When the composition build checks the Default scenario
       Then the build fails with 1 failed check
@@ -764,8 +763,7 @@ Feature: Verify design guarantees in a composed page
         """
         Design of "Variant"
           is similar to "Template"
-            except
-              width at least 30px instead of 44px
+            except width at least 30px instead of 44px
         """
       When the composition build checks the Default scenario
       Then contract resolution fails before view preparation and reports "44"
@@ -789,8 +787,7 @@ Feature: Verify design guarantees in a composed page
         """
         Design of "Variant"
           is similar to "Template"
-            except
-              width at least 30px
+            except width at least 30px
         """
       When the composition build checks the Default scenario
       Then the build passes
@@ -811,8 +808,7 @@ Feature: Verify design guarantees in a composed page
         """
         Design of "Variant"
           is similar to "Template"
-            except
-              width at least 30px
+            except width at least 30px
         """
       When the composition build checks the Default scenario
       Then contract resolution fails before view preparation and reports "ambiguous"
@@ -840,8 +836,7 @@ Feature: Verify design guarantees in a composed page
         """
         Design of "Variant"
           is similar to "Template"
-            except in "Touch" of "Standards"
-              width at least 30px
+            except in "Touch" of "Standards" width at least 30px
         """
       When the composition build checks the Default scenario
       Then contract resolution fails before view preparation and reports "36"
@@ -868,8 +863,7 @@ Feature: Verify design guarantees in a composed page
         """
         Design of "Variant"
           is similar to "Template"
-            except
-              width at least 30px
+            except width at least 30px
           is similar to "DesktopOrMobile"
         """
       When the composition build checks the Default scenario tagged mobile
@@ -899,10 +893,8 @@ Feature: Verify design guarantees in a composed page
         """
         Design of "Variant"
           is similar to "Template"
-            except in "<first>" of "Standards"
-              width at least 30px
-            except in "<second>" of "Standards"
-              width at least 30px
+            except in "<first>" of "Standards" width at least 30px
+            except in "<second>" of "Standards" width at least 30px
         """
       When the composition build checks the Default scenario
       Then the build passes
@@ -939,7 +931,7 @@ Feature: Verify design guarantees in a composed page
         """
         Design of "Variant"
           is similar to "Template"
-            without "Touch" of "Standards"
+            except without "Touch" of "Standards"
         """
       When the composition build checks the Default scenario
       Then the build fails with 1 failed check
@@ -967,7 +959,7 @@ Feature: Verify design guarantees in a composed page
         """
         Design of "Variant"
           is similar to "Template"
-            without minimum width
+            except without minimum width
         """
       When the composition build checks the Default scenario
       Then the build fails with 1 failed check
@@ -994,7 +986,7 @@ Feature: Verify design guarantees in a composed page
         """
         Design of "Variant"
           is similar to "Template"
-            without same width
+            except without same width
         """
       When the composition build checks the Default scenario
       Then the build passes
@@ -1020,7 +1012,7 @@ Feature: Verify design guarantees in a composed page
         """
         Design of "Variant"
           is similar to "Template"
-            without "Touch" of "Standards"
+            except without "Touch" of "Standards"
           follows "Touch" of "Standards"
         """
       When the composition build checks the Default scenario
@@ -1053,7 +1045,7 @@ Feature: Verify design guarantees in a composed page
         """
         Design of "Variant"
           is similar to "Template"
-            without "Spacing" of "Standards"
+            except without "Spacing" of "Standards"
         """
       When the composition build checks the Default scenario
       Then the build passes
@@ -1091,10 +1083,9 @@ Feature: Verify design guarantees in a composed page
         """
         Design of "ExperimentCard"
           is similar to "StrategyCard"
-            except in "Touchbutton" of "MobileFirst"
-              on mobile
-                its "buyButton"
-                  width at least 30px instead of 44px
+            on mobile
+              its "buyButton"
+                except in "Touchbutton" of "MobileFirst" width at least 30px instead of 44px
         """
       When the composition build checks the Default scenario tagged mobile
       Then the build passes
@@ -1125,9 +1116,8 @@ Feature: Verify design guarantees in a composed page
         """
         Design of "Variant"
           is similar to "Template"
-            except
-              its "buyButton"
-                width at least 30px
+            its "buyButton"
+              except width at least 30px
         """
       When the composition build checks the Default scenario
       Then the build passes
@@ -1148,9 +1138,8 @@ Feature: Verify design guarantees in a composed page
         """
         Design of "Variant"
           is similar to "Template"
-            except
-              its "buyButton"
-                width at least 30px
+            its "buyButton"
+              except width at least 30px
         """
       When the composition build checks the Default scenario
       Then contract resolution fails before view preparation and reports "found 0"
@@ -1175,9 +1164,8 @@ Feature: Verify design guarantees in a composed page
         """
         Design of "Variant"
           is similar to "Template"
-            except in "Touch" of "Template"
-              its "buyButton"
-                width at least 30px
+            its "buyButton"
+              except in "Touch" of "Template" width at least 30px
         """
       When the composition build checks the Default scenario
       Then contract resolution fails before view preparation and reports "36px"
@@ -1197,9 +1185,8 @@ Feature: Verify design guarantees in a composed page
         """
         Design of "Variant"
           is similar to "Template"
-            except
-              its "buyButton"
-                without minimum width
+            its "buyButton"
+              except without minimum width
         """
       When the composition build checks the Default scenario
       Then the build fails with 1 failed check
@@ -1231,11 +1218,10 @@ Feature: Verify design guarantees in a composed page
         """
         Design of "Variant"
           is similar to "Template"
-            except
-              all "card" grouped by row
-                first row
-                  last "card"
-                    width at least 30px instead of 44px
+            all "card" grouped by row
+              first row
+                last "card"
+                  except width at least 30px instead of 44px
         """
       When the composition build checks the Default scenario
       Then the build passes
@@ -1393,6 +1379,7 @@ Feature: Verify design guarantees in a composed page
           its "buyButton"
             follows "Touchbutton" of "MobileFirst"
             width at least 25px
+            height at most 200px
           its "cancelButton"
             follows "Touchbutton" of "MobileFirst"
         """
@@ -1400,13 +1387,13 @@ Feature: Verify design guarantees in a composed page
         """
         Design of "Variant"
           is similar to "StrategyCard"
-            except
-              its "buyButton"
-                without "Touchbutton" of "MobileFirst"
+            its "buyButton"
+              except without "Touchbutton" of "MobileFirst"
+              except height at most 25px instead of 200px
         """
       When the composition build checks the Default scenario
       Then the build fails with 1 failed check
-      And the Variant check on buyButton passes
+      And the Variant checks on buyButton include 2 passes and 0 failures
       And the Variant checks on cancelButton include 1 pass and 1 failure
       And the failing check reports "cancelButton requires width at least 44px"
 
@@ -1427,9 +1414,8 @@ Feature: Verify design guarantees in a composed page
         """
         Design of "Variant"
           is similar to "StrategyCard"
-            except
-              its "buyButton"
-                without "Touchbutton"
+            its "buyButton"
+              except without "Touchbutton"
         """
       When the composition build checks the Default scenario
       Then the build fails with 1 failed check
@@ -1452,9 +1438,8 @@ Feature: Verify design guarantees in a composed page
         """
         Design of "Variant"
           is similar to "StrategyCard"
-            except
-              its "buyButton"
-                without "Touchbutton"
+            its "buyButton"
+              except without "Touchbutton"
         """
       When the composition build checks the Default scenario
       Then contract resolution fails before view preparation and reports 'at its "buyButton"'
@@ -1482,11 +1467,53 @@ Feature: Verify design guarantees in a composed page
         """
         Design of "Variant"
           is similar to "StrategyCard"
-            except
-              its "buyButton"
-                without "Touchbutton" of "MobileFirst"
+            its "buyButton"
+              except without "Touchbutton" of "MobileFirst"
         """
       When the composition build checks the Default scenario
       Then the build passes
       And the Variant check on cancelButton passes
       And the Variant checks on buyButton include 0 passes and 0 failures
+
+  Rule: Each comparison edit starts with except on the same line
+
+    Example: A detached except block is rejected
+      Given the rendered composition is
+        """
+        <article class="Variant"></article>
+        """
+      And the Template design is
+        """
+        Design of "Template"
+          width at least 44px
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Template"
+            except
+              width at least 30px
+        """
+      When the composition build checks the Default scenario
+      Then contract resolution fails before view preparation and reports "Expected an inline except edit"
+
+    Example: A bare without is rejected inside an object path
+      Given the rendered composition is
+        """
+        <article class="Variant"></article>
+        """
+      And the Template design is
+        """
+        Design of "Template"
+          its "buyButton"
+            width at least 44px
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Template"
+            its "buyButton"
+              without minimum width
+        """
+      When the composition build checks the Default scenario
+      Then contract resolution fails before view preparation and reports "Expected an inline except edit"

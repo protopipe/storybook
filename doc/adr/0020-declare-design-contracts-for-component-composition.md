@@ -63,10 +63,11 @@ are referenceable. Organizations govern access to artifacts outside the DSL.
 
 Use `is similar to` for whole-design comparisons. Multiple templates may
 contribute requirements. All applicable assertions must hold together.
-A contradiction prevents contract resolution. Use `except`, optionally
-with `instead of`, to replace a matching requirement. Use
-`except in "Ruleset" of "Design"` to target one source and `without` to omit
-any assertion or an entire ruleset contribution. Resolve exceptions against the template
+A contradiction prevents contract resolution. Write each edit as an inline
+`except` statement under its object and condition path. An optional
+`in "Ruleset" of "Design"` qualifier selects a source. Use `instead of`
+to guard a replacement and `except without` to omit an assertion or
+ruleset contribution. Resolve exceptions against the template
 before rendering. Reject missing or ambiguous matches and replacements blocked
 by remaining requirements. Exceptions affect only the variant's comparison.
 

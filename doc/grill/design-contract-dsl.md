@@ -64,13 +64,12 @@ The requester wants object designs to be reusable as comparison references for e
 
 ## Round 6 discovery
 
-Requester example with normalized indentation:
+Requester example updated to the current inline exception syntax.
 
 ```text
 Design of "TouchtestCardWithSmallerSurface"
   is similar to "StrategyCard"
-    except
-      width at least 30px
+    except width at least 30px
 ```
 
 Proposed interpretation consistent with [arc42 on experimental substitution](../arc42/01-introduction.md): the experiment is a distinct variant. An exception replaces only the corresponding requirement in the comparison. The original design, contracts of actual rendered children and independent parent constraints remain binding in their respective scopes.
@@ -149,7 +148,7 @@ Proposed resolution semantics: match all exceptions against the same template, t
 
 ### Round 8.3 decision from the requester
 
-Within `is similar to`, a variant may replace a predicate, omit an individual predicate without replacement (`without minimum width`), or omit an entire ruleset (`without "Touch Target" of "MobileFirst"`). These exceptions apply only to the comparison. They cannot disable an explicit `follows` obligation of the variant or an inherited component contract.
+Within `is similar to`, a variant may replace a predicate, omit an individual predicate without replacement (`except without minimum width`), or omit an entire ruleset (`except without "Touch Target" of "MobileFirst"`). These exceptions apply only to the comparison. They cannot disable an explicit `follows` obligation of the variant or an inherited component contract.
 
 ### Round 8.4 decision from the requester
 
@@ -163,7 +162,7 @@ Declaring a local Spacing minimum of 8 px has no effect by itself. Applying it e
 
 ### Round 9.1 decision from the requester
 
-Ruleset identity and application scope determine the target. The DSL has no syntax for selecting an inclusion path. If Touchbutton and Brand both apply MobileFirst's Spacing to the same object under identical conditions, `without "Spacing" of "MobileFirst"` removes both contributions in the comparison. Omitting Touchbutton alone leaves Spacing active through Brand.
+Ruleset identity and application scope determine the target. The DSL has no syntax for selecting an inclusion path. If Touchbutton and Brand both apply MobileFirst's Spacing to the same object under identical conditions, `except without "Spacing" of "MobileFirst"` removes both contributions in the comparison. Omitting Touchbutton alone leaves Spacing active through Brand.
 
 ### Round 10 decision from the requester
 
@@ -433,17 +432,16 @@ A component containing only design contracts uses the regular Protopipe componen
 
 ### Round 18.10 decision from the requester
 
-Keep the exception and its source on one line. The ruleset reference has the same form as in `follows`. Each indented change applies only to that ruleset's contribution to the comparison.
+Keep the exception and its source on one line. The ruleset reference has the same form as in `follows`. The current spelling below repeats the source for each inline edit.
 
 ```text
 Design of "ExperimentCard"
   is similar to "StrategyCard"
-    except in "Touchbutton" of "MobileFirst"
-      width at least 30px instead of 44px
-      height at least 30px
+    except in "Touchbutton" of "MobileFirst" width at least 30px instead of 44px
+    except in "Touchbutton" of "MobileFirst" height at least 30px
 ```
 
-Plain `except` still uses the resolved comparison. `without "Touchbutton" of "MobileFirst"` omits the whole contribution. Round 8's conflict checks apply before rendering.
+An unqualified `except` edit uses the resolved comparison. `except without "Touchbutton" of "MobileFirst"` omits the whole contribution. Round 8's conflict checks apply before rendering.
 
 ### Round 18.11 decision from the requester
 
@@ -582,8 +580,8 @@ executable examples. Sol approved the implemented scope.
 
 ### Ruleset omission at an object path
 
-The requester confirmed that `without "Touchbutton" of "MobileFirst"`
-inside `except` and `its "buyButton"` affects only that object path of the
+The requester confirmed that omitting `"Touchbutton" of "MobileFirst"`
+for `its "buyButton"` affects only that object path of the
 comparison. The same ruleset can still apply to `cancelButton`. The examples
 cover locally applied rules, a ruleset that contributes both button selectors
 from the root, an independently required selector and a stale path.
@@ -593,3 +591,17 @@ the implementation. TypeScript and the build passed. The full Cucumber suite
 passed 91 scenarios and 676 steps in Chromium, including four new examples.
 Sol approved the scoped omission after verifying provenance and overlapping
 edit handling.
+
+### Inline exception syntax
+
+The requester confirmed that selection comes first. Within a comparison,
+mirror the target path and use one inline `except` per edit. The spelling
+`except without "Touchbutton" of "MobileFirst"` beneath `its "buyButton"`
+omits that contribution at the selected path. The implementation uses the
+same inline form for numeric replacements and source-qualified edits.
+
+The focused example first failed at the target path and then passed with two
+inline edits under the same selector. The migrated Cucumber suite passed
+93 scenarios and 690 steps, including both old-syntax rejection cases.
+TypeScript and build passed. The EBNF references and delimiters passed the
+structural check. Sol approved the inline parser and scope preservation.
