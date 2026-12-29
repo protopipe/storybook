@@ -1,13 +1,14 @@
-import { readVisibility, type Visibility } from './design-surfaces.ts';
+import { readSurfaces, type Visibility, type SurfaceRequest } from './design-surfaces.ts';
 import type { CDPSession, Page } from '@playwright/test';
 import type { Observation } from './design-parser.ts';
 
 export type Landing = 'top' | 'bottom' | number;
-export type UnsupportedObservation = Extract<Observation, 'visible' | 'partially visible' | 'clickable'>;
+export type SurfaceObservation = Extract<Observation, 'visible' | 'partially visible' | 'clickable'>;
 
 export interface RenderedObject {
   names: string[];
   visibility: Visibility;
+  clickable: boolean | null;
   index: number;
   hasBox: boolean;
   activation: 'enabled' | 'disabled' | null;
@@ -28,7 +29,7 @@ export interface RenderedObject {
 }
 
 export function observe(
-  predicate: Exclude<Observation, UnsupportedObservation>, current: RenderedObject, initial: RenderedObject,
+  predicate: Exclude<Observation, SurfaceObservation>, current: RenderedObject, initial: RenderedObject,
 ): boolean {
   if (predicate === 'enabled' || predicate === 'disabled') return current.activation === predicate;
   const fold = initial.viewportHeight;
@@ -46,7 +47,7 @@ export function observe(
 }
 
 export async function readObjects(
-  page: Page, ids: string[], steps: Landing[] = [], visibilitySession?: CDPSession,
+  page: Page, ids: string[], steps: Landing[], surfaceRequest?: { session: CDPSession; request: SurfaceRequest },
 ): Promise<RenderedObject[]> {
   const landing = steps.length ? await prepareLanding(page, steps) : undefined;
   try {
@@ -102,9 +103,11 @@ export async function readObjects(
         };
       });
     }, ids);
-    const visibility = visibilitySession ? await readVisibility(page, visibilitySession) : [];
+    const surfaces = surfaceRequest
+      ? await readSurfaces(page, surfaceRequest.session, surfaceRequest.request) : undefined;
     const objects: RenderedObject[] = snapshot.map((item, index) => ({
-      ...item, visibility: visibility[index] ?? null, children: [],
+      ...item, visibility: surfaces?.visibility[index] ?? null,
+      clickable: surfaces?.clickable[index] ?? null, children: [],
     }));
     snapshot.forEach(({ parent }, index) => {
       if (parent != null) objects[parent].children.push(objects[index]);

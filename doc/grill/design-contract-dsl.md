@@ -678,3 +678,27 @@ serialized observer. The corrected callback ran in Chromium. Sol verified
 and regression run passed 26 Cucumber scenarios and 191 steps.
 The final type check and all eight focused visibility scenarios with 55
 steps passed after the text-exposure regression was added.
+
+### Full pointer coverage for rectangular controls
+
+The Chromium adapter checks the control's activation state, the full
+interaction rectangle, the prepared viewport and browser clipping. It rules
+out competing receivers before accepting the entire rectangle. It can also
+disprove full coverage with one native hit on a foreign receiver. The test
+never dispatches mouse, pointer or click events. A reachable center with an
+intercepted edge fails. A transparent element can intercept input, and an
+opaque element with pointer events disabled can leave input reachable.
+
+The adapter keeps its capability error for unresolved interference or hit
+geometry. The independent review reproduced SVG strokes outside the SVG box,
+hidden SVG shapes that explicitly accept input, and interactive descendants
+that can receive input independently. The final code avoids certifying
+coverage in those cases. A Chromium hit on an adjacent element counts as
+blocking even when fractional hit rounding puts the tested point just
+inside the target's layout edge.
+
+The intermediate regression run passed 33 Cucumber scenarios and 243
+steps. The focused command-level checks passed ten Chromium cases. Sol
+verified 21 direct Chromium cases on the pointer slice.
+The final build, type check, 32 Node tests and full Chromium Cucumber run
+passed. The Cucumber run executed 128 scenarios and 945 steps.

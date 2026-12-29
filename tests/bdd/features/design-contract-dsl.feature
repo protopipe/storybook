@@ -1802,11 +1802,11 @@ Feature: Verify design guarantees in a composed page
   @adapter-capability
   Rule: Applicable observations require full adapter support
 
-    Example: An inherited pointer check requires full-area hit testing
+    Example: An inherited shaped pointer check requires full-area hit testing
       Given the rendered composition is
         """
         <main class="Page">
-          <section class="Checkout"><button class="buyButton">Buy</button></section>
+          <section class="Checkout"><button class="buyButton" style="clip-path: circle(40%)">Buy</button></section>
         </main>
         """
       And Page is a component without a design contract
@@ -1843,7 +1843,7 @@ Feature: Verify design guarantees in a composed page
     Example: Only the active usage context requires a pointer observation
       Given the rendered composition is
         """
-        <main class="Checkout"><button class="buyButton">Buy</button></main>
+        <main class="Checkout"><button class="buyButton" style="clip-path: circle(40%)">Buy</button></main>
         """
       And the publisher catalog declares only mobile
       And the Checkout design is
@@ -2021,3 +2021,149 @@ Feature: Verify design guarantees in a composed page
         """
       When the composition build checks the Default scenario
       Then the browser adapter reports unsupported "partially visible" for Checkout in Default
+
+  @clickable
+  Rule: The entire interaction surface must accept pointer input
+
+    Scenario Outline: Transparent paint does not imply that pointer input reaches the button
+      Given the rendered composition is
+        """
+        <style>
+          body { margin: 0; }
+          button { position: absolute; left: 20px; top: 20px; width: 100px; height: 40px; }
+          aside { position: absolute; z-index: 2; left: 20px; top: 20px; width: 100px; <overlay> }
+        </style>
+        <main class="Checkout"><button class="buyButton" onclick="this.dataset.clicked='yes'">Buy</button></main>
+        <aside></aside>
+        """
+      And the Checkout design is
+        """
+        Design of "Checkout"
+          its "buyButton"
+            visible
+            enabled
+            clickable
+        """
+      When the composition build checks the Default scenario
+      Then the Checkout checks on buyButton include <passes> passes and <failures> failures
+      And the browser has sent no click or scroll to buyButton
+
+      Examples:
+        | overlay                                            | passes | failures |
+        | height: 10px;                                      | 2      | 1        |
+        | height: 40px; opacity: 0;                          | 2      | 1        |
+        | height: 40px; pointer-events: none;                 | 3      | 0        |
+
+    Example: A clipped and an out-of-viewport button fail without corrective scrolling
+      Given the rendered composition is
+        """
+        <style>body { margin: 0; } button { width: 100px; height: 40px; }</style>
+        <main class="Checkout">
+          <section style="width: 50px; overflow: hidden">
+            <button class="preview">Preview</button>
+          </section>
+          <section style="padding-top: 1500px">
+            <button class="buyButton" onclick="this.dataset.clicked='yes'">Buy</button>
+          </section>
+        </main>
+        """
+      And the Checkout design is
+        """
+        Design of "Checkout"
+          its "preview"
+            clickable
+          its "buyButton"
+            visible
+            clickable
+        """
+      When the composition build checks the Default scenario
+      Then the build fails with 2 failed checks
+      And the Checkout check on preview fails
+      And the Checkout checks on buyButton include 1 pass and 1 failure
+      And the browser has sent no click or scroll to buyButton
+
+    Example: An unobstructed disabled button is not clickable
+      Given the rendered composition is
+        """
+        <main class="Checkout"><button disabled class="buyButton">Buy</button></main>
+        """
+      And the Checkout design is
+        """
+        Design of "Checkout"
+          its "buyButton"
+            disabled
+            clickable
+        """
+      When the composition build checks the Default scenario
+      Then the build fails with 1 failed check
+      And the failing check reports "buyButton is not clickable"
+
+    Example: A sticky header blocks the button edge at a named landing
+      Given the rendered composition is
+        """
+        <style>
+          body { margin: 0; }
+          header { position: sticky; z-index: 2; top: 0; height: 12px; }
+          button { display: block; width: 100px; height: 40px; }
+        </style>
+        <header></header>
+        <main class="Checkout">
+          <div style="height: 1500px"></div>
+          <section class="purchaseSection">
+            <button class="buyButton" onclick="this.dataset.clicked='yes'">Buy</button>
+            <div style="height: 1500px"></div>
+          </section>
+        </main>
+        """
+      And the Checkout design is
+        """
+        Design of "Checkout"
+          at "purchaseSection"
+            its "buyButton"
+              in viewport
+              clickable
+          its "buyButton"
+            outside viewport
+        """
+      When the composition build checks the Default scenario
+      Then the build fails with 1 failed check
+      And the Checkout checks on buyButton include 2 passes and 1 failure
+      And the failing check reports "buyButton is not clickable"
+      And the browser has sent no click or scroll to buyButton
+
+    Example: SVG stroke coverage can extend beyond the embedding box
+      Given the rendered composition is
+        """
+        <style>
+          button { position: absolute; left: 20px; top: 20px; width: 100px; height: 40px; }
+          svg { position: absolute; left: 0; top: 0; z-index: 2; overflow: visible; }
+        </style>
+        <main class="Checkout"><button class="buyButton">Buy</button></main>
+        <svg width="10" height="80"><path d="M 8 20 L 8 60" stroke="black" stroke-width="50"/></svg>
+        """
+      And the Checkout design is
+        """
+        Design of "Checkout"
+          its "buyButton"
+            clickable
+        """
+      When the composition build checks the Default scenario
+      Then the browser adapter reports unsupported "clickable" for Checkout in Default
+
+    Example: A nested frame can receive pointer input independently
+      Given the rendered composition is
+        """
+        <main class="Checkout">
+          <div class="buyButton" role="button" style="width: 100px; height: 40px">
+            <iframe style="width: 20px; height: 30px"></iframe>
+          </div>
+        </main>
+        """
+      And the Checkout design is
+        """
+        Design of "Checkout"
+          its "buyButton"
+            clickable
+        """
+      When the composition build checks the Default scenario
+      Then the browser adapter reports unsupported "clickable" for Checkout in Default

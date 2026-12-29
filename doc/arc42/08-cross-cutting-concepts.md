@@ -269,5 +269,15 @@ layers, and fractional cover edges without pixel alignment. The build returns
 no assertion results on that path. Context and scenario filters and scoped
 selection determine applicability.
 
-Artifact discovery and packaging integration, full-area pointer hit testing,
-general paint occlusion, and full adapter conformance are future work.
+For a rectangular enabled control, `clickable` requires the whole
+interaction box to be inside the prepared viewport and clipping bounds.
+The adapter rules out competing receiver rectangles before a pass. It uses
+Chromium hit tests to confirm a blocking point without dispatching input.
+Transparent elements can intercept clicks. The adapter accounts for
+Chromium hitting a neighboring receiver slightly before its layout edge.
+An inconclusive check, such as a nonrectangular hit shape, an overlapping
+candidate with no proven blocker, or an independently interactive descendant,
+reports a capability error.
+
+Artifact discovery and packaging integration, general paint and pointer
+geometry, and full adapter conformance are future work.

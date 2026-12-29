@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { edgeGaps, edgeMembers, hasOverlap, visualGroups } from './design-groups.ts';
-import { readObjects, observe, type RenderedObject, type Landing, type UnsupportedObservation } from './design-view.ts';
+import { readObjects, observe, type RenderedObject, type Landing, type SurfaceObservation } from './design-view.ts';
 import { parseDesigns, type GroupItem, type Rule } from './design-parser.ts';
 
 export interface DesignContract {
@@ -28,7 +28,7 @@ export interface DesignCheck {
 }
 
 export class DesignAdapterCapabilityError extends Error {
-  constructor(readonly predicate: UnsupportedObservation, readonly contract: string, readonly scenario: string) {
+  constructor(readonly predicate: SurfaceObservation, readonly contract: string, readonly scenario: string) {
     super(`Browser adapter does not support "${predicate}" in "${contract}" for scenario "${scenario}".`);
     this.name = 'DesignAdapterCapabilityError';
   }
@@ -43,12 +43,15 @@ export async function checkDesignContracts(
 export function compileDesignContracts(contracts: DesignContract[], catalog?: DesignCatalog) {
   const designs = parseDesigns(contracts, catalog?.tags, catalog?.contexts);
   const ids = designs.map(design => design.id);
-  const needsVisibility = designs.some(design => hasVisibility(design.rules));
+  const visibility = new Set<string>();
+  const pointer = new Set<string>();
+  for (const { id, rules } of designs) collectSurfaceTargets(rules, id, visibility, pointer);
+  const request = { visibility: [...visibility], pointer: [...pointer] };
   return async (page: Page, context: DesignContext): Promise<DesignCheck[]> => {
-    const session = needsVisibility && page.context().browser()?.browserType().name() === 'chromium'
+    const session = (visibility.size || pointer.size) && page.context().browser()?.browserType().name() === 'chromium'
       ? await page.context().newCDPSession(page) : undefined;
     try {
-      const prepare = (steps: Landing[]) => readObjects(page, ids, steps, session);
+      const prepare = (steps: Landing[]) => readObjects(page, ids, steps, session ? { session, request } : undefined);
       const objects = await prepare([]);
       const checks: DesignCheck[] = [];
       for (const { id, rules } of designs) {
@@ -63,13 +66,16 @@ export function compileDesignContracts(contracts: DesignContract[], catalog?: De
   };
 }
 
-function hasVisibility(items: (Rule | GroupItem)[]): boolean {
-  return items.some(item => {
-    if (item.kind === 'observe') return item.predicate === 'visible' || item.predicate === 'partially visible';
-    if ('rules' in item) return hasVisibility(item.rules);
-    if ('items' in item) return hasVisibility(item.items);
-    return false;
-  });
+function collectSurfaceTargets(items: (Rule | GroupItem)[], object: string, visibility: Set<string>, pointer: Set<string>) {
+  for (const item of items) {
+    if (item.kind === 'observe') {
+      if (item.predicate === 'visible' || item.predicate === 'partially visible') visibility.add(object);
+      if (item.predicate === 'clickable') pointer.add(object);
+    } else if (item.kind === 'select') collectSurfaceTargets(item.rules, item.name, visibility, pointer);
+    else if (item.kind === 'group') collectSurfaceTargets(item.items, item.name, visibility, pointer);
+    else if ('rules' in item) collectSurfaceTargets(item.rules, object, visibility, pointer);
+    else if ('items' in item) collectSurfaceTargets(item.items, object, visibility, pointer);
+  }
 }
 
 async function evaluateInstance(
@@ -122,7 +128,10 @@ async function evaluateInstance(
         const pass = () => {
           if (predicate === 'visible' || predicate === 'partially visible') {
             if (scope.visibility !== null) return scope.visibility === (predicate === 'visible' ? 'full' : 'partial');
-          } else if (predicate !== 'clickable') return observe(predicate, scope, initial[scope.index]);
+          } else if (predicate === 'clickable') {
+            if (scope.activation !== 'enabled') return false;
+            if (scope.clickable !== null) return scope.clickable;
+          } else return observe(predicate, scope, initial[scope.index]);
           throw new DesignAdapterCapabilityError(predicate, contract, owner.scenario ?? context.scenario);
         };
         const passed = pass();

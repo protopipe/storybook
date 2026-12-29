@@ -1,6 +1,22 @@
 import type { CDPSession, Page } from '@playwright/test';
 
 export type Visibility = 'full' | 'partial' | 'none' | null;
+export interface SurfaceRequest {
+  visibility: string[];
+  pointer: string[];
+}
+
+interface Point {
+  x: number;
+  y: number;
+}
+
+interface PointerProbe {
+  surface: number;
+  result: number;
+  points: Point[];
+  clearGeometry: boolean;
+}
 
 interface Rectangle {
   left: number;
@@ -35,6 +51,8 @@ interface Surface {
   path: string;
   parent: number;
   hasClass: boolean;
+  observeVisibility: boolean;
+  observePointer: boolean;
   hidden: boolean;
   complex: boolean;
   paintOutsideBox: boolean;
@@ -43,27 +61,45 @@ interface Surface {
   paint: Paint;
   selfPaint: boolean;
   rectangularPaint: boolean;
+  pointerShape: boolean;
+  pointerEvents: string;
+  rendered: boolean;
+  pointerVisible: boolean;
+  boxlessControl: boolean;
+  pointerOutsideBox: boolean;
+  separateReceiver: boolean;
 }
 
-export async function readVisibility(page: Page, session: CDPSession): Promise<Visibility[]> {
-  const [surfaces, paintOrder] = await Promise.all([
-    page.evaluate(measureSurfaces),
+interface PreparedSurfaces {
+  surfaces: Surface[];
+  viewport: Rectangle;
+}
+
+export async function readSurfaces(page: Page, session: CDPSession, request: SurfaceRequest) {
+  const [{ surfaces, viewport }, { order, closedShadow }] = await Promise.all([
+    page.evaluate(measureSurfaces, request),
     readPaintOrder(session),
   ]);
-  const { order, closedShadow } = paintOrder;
-  function related(first: number, second: number): boolean {
-    for (let index = first; index >= 0; index = surfaces[index].parent) {
-      if (index === second) return true;
-    }
-    return false;
-  }
+  const visibility = request.visibility.length ? classifyVisibility(surfaces, order, Boolean(closedShadow)) : [];
+  const clickable = request.pointer.length ? await classifyPointer(page, surfaces, viewport, Boolean(closedShadow)) : [];
+  return { visibility, clickable };
+}
 
+function related(surfaces: Surface[], first: number, second: number): boolean {
+  for (let index = first; index >= 0; index = surfaces[index].parent) {
+    if (index === second) return true;
+  }
+  return false;
+}
+
+function classifyVisibility(surfaces: Surface[], order: Map<string, number>, closedShadow: boolean): Visibility[] {
   return surfaces.flatMap((surface, index) => {
     if (!surface.hasClass) return [];
+    if (!surface.observeVisibility) return [null];
     if (surface.hidden || !intersect(surface.box, surface.box)) return ['none'];
     if (surface.complex || !surface.clip || closedShadow) return [null];
     if (surface.paint === 'none' && !surface.untrackedLayers &&
-      !surfaces.some((child, childIndex) => childIndex !== index && related(childIndex, index) &&
+      !surfaces.some((child, childIndex) => childIndex !== index && related(surfaces, childIndex, index) &&
         ((!child.hidden && child.paint !== 'none') || child.untrackedLayers))) return ['none'];
     if (!surface.selfPaint) return [null];
     const clipped = intersect(surface.box, surface.clip);
@@ -75,17 +111,17 @@ export async function readVisibility(page: Page, session: CDPSession): Promise<V
     const targetOrder = order.get(surface.path);
     if (targetOrder === undefined) return [null];
     const descendantsPaintSeparately = surfaces.some((child, childIndex) =>
-      childIndex !== index && related(childIndex, index) &&
+      childIndex !== index && related(surfaces, childIndex, index) &&
       (child.untrackedLayers || (order.get(child.path) ?? targetOrder) > targetOrder));
     const uncertain: Rectangle[] = [];
     for (const [otherIndex, other] of surfaces.entries()) {
-      if (related(otherIndex, index)) continue;
+      if (related(surfaces, otherIndex, index)) continue;
       if (other.untrackedLayers) {
         uncertain.push(clipped);
         continue;
       }
       if (other.hidden || other.paint === 'none') continue;
-      if (related(index, otherIndex)) {
+      if (related(surfaces, index, otherIndex)) {
         if (other.paintOutsideBox) uncertain.push(clipped);
         continue;
       }
@@ -112,6 +148,67 @@ export async function readVisibility(page: Page, session: CDPSession): Promise<V
     if (partial && !surface.rectangularPaint) return [null];
     return [partial ? 'partial' : 'full'];
   });
+}
+
+function center(area: Rectangle): Point {
+  return { x: (area.left + area.right) / 2, y: (area.top + area.bottom) / 2 };
+}
+
+async function classifyPointer(page: Page, surfaces: Surface[], viewport: Rectangle, closedShadow: boolean) {
+  const probes: PointerProbe[] = [];
+  const result: (boolean | null)[] = [];
+
+  for (const [index, target] of surfaces.entries()) {
+    if (!target.hasClass) continue;
+    const resultIndex = result.push(null) - 1;
+    if (!target.observePointer) continue;
+    if (target.boxlessControl) continue;
+    if (!target.rendered || !intersect(target.box, target.box)) {
+      result[resultIndex] = false;
+      continue;
+    }
+    if (target.complex || !target.pointerShape || !target.clip) continue;
+    if (subtract(target.box, viewport).length || subtract(target.box, target.clip).length) {
+      result[resultIndex] = false;
+      continue;
+    }
+
+    const points = [center(target.box)];
+    let clearGeometry = !closedShadow && !target.untrackedLayers && target.pointerVisible &&
+      target.pointerEvents === 'auto' && aligned(target.box, 1);
+    for (const [otherIndex, other] of surfaces.entries()) {
+      if (index === otherIndex) continue;
+      if (other.untrackedLayers) clearGeometry = false;
+      if (related(surfaces, otherIndex, index)) {
+        if (other.rendered && other.separateReceiver) clearGeometry = false;
+        continue;
+      }
+      if (related(surfaces, index, otherIndex)) continue;
+      if (other.pointerOutsideBox && other.pointerVisible && other.pointerEvents !== 'none') clearGeometry = false;
+      if (!other.rendered || !other.pointerVisible || other.pointerEvents === 'none') continue;
+      // Blink's hit test can report an element almost one CSS pixel before a
+      // layout edge. Expand the potential receiver before ruling it out.
+      const { left, top, right, bottom } = other.box;
+      const overlap = intersect(target.box, { left: left - 1, top: top - 1, right, bottom });
+      if (overlap) {
+        clearGeometry = false;
+        points.push(center(overlap));
+      }
+    }
+    probes.push({ surface: index, result: resultIndex, points, clearGeometry });
+  }
+
+  if (!probes.length) return result;
+  const outcomes = await page.evaluate(probes => {
+    const elements = document.querySelectorAll('*');
+    return probes.map(({ surface, points, clearGeometry }) => {
+      const target = elements[surface];
+      const blocked = points.some(({ x, y }) => !target.contains(document.elementFromPoint(x, y)));
+      return blocked ? false : clearGeometry ? true : null;
+    });
+  }, probes);
+  probes.forEach((probe, index) => { result[probe.result] = outcomes[index]; });
+  return result;
 }
 
 function aligned(rectangle: Rectangle, scale: number): boolean {
@@ -146,8 +243,12 @@ async function readPaintOrder(session: CDPSession) {
 /** Runs in the rendered document. Expanding the root only removes the viewport
  * boundary. Chromium still intersects the target with its actual scroll clips.
  */
-async function measureSurfaces(): Promise<Surface[]> {
+async function measureSurfaces(request: SurfaceRequest): Promise<PreparedSurfaces> {
+  const viewportElement = document.compatMode === 'BackCompat' && document.body ? document.body : document.documentElement;
+  const viewport = { left: 0, top: 0, right: viewportElement.clientWidth, bottom: viewportElement.clientHeight };
   const elements = [...document.querySelectorAll('*')];
+  const visibilityNames = new Set(request.visibility);
+  const pointerNames = new Set(request.pointer);
   const indices = new Map(elements.map((element, index) => [element, index]));
   const children = new Map<Element, number>();
   const surfaces: Surface[] = [];
@@ -181,7 +282,10 @@ async function measureSurfaces(): Promise<Surface[]> {
       const content = getComputedStyle(element, part).content;
       return content !== 'none' && content !== 'normal';
     });
-    const complex = Boolean(ancestor?.complex || element.getClientRects().length > 1 ||
+    const svg = element instanceof SVGElement;
+    const svgViewport = element instanceof SVGSVGElement;
+    const overflowingSvg = svgViewport && (style.overflowX === 'visible' || style.overflowY === 'visible');
+    const complex = Boolean(ancestor?.complex || svg || element.getClientRects().length > 1 ||
       style.transform !== 'none' || style.rotate !== 'none' || style.scale !== 'none' || style.translate !== 'none' ||
       style.clipPath !== 'none' || style.clip !== 'auto' || style.maskImage !== 'none' ||
       style.filter !== 'none' || style.backdropFilter !== 'none' || style.mixBlendMode !== 'normal' ||
@@ -204,8 +308,8 @@ async function measureSurfaces(): Promise<Surface[]> {
     const paintOutsideBox = pseudo || textOverflows || style.boxShadow !== 'none' || style.outlineStyle !== 'none' ||
       style.filter !== 'none' || style.backdropFilter !== 'none' || style.textShadow !== 'none' ||
       style.borderImageOutset !== '0';
-    const paint = opaque ? 'opaque'
-      : transparent && !replaced && !text.length && !border && style.backgroundImage === 'none' &&
+    const paint = opaque && !svg ? 'opaque'
+      : transparent && !svg && !replaced && !text.length && !border && style.backgroundImage === 'none' &&
         !paintOutsideBox ? 'none' : 'unknown';
     const selfPaint = !transparent || replaced ||
       (text.length > 0 && !/^rgba\([^)]*, 0\)$/.test(style.color) && style.webkitTextFillColor === style.color);
@@ -213,24 +317,36 @@ async function measureSurfaces(): Promise<Surface[]> {
       (!replaced || element.localName === 'button');
     const untrackedLayers = style.display !== 'none' && (pseudo || Boolean(element.shadowRoot) ||
       element.localName.includes('-') || element.matches(':modal, :popover-open') ||
+      overflowingSvg ||
       (style.display === 'list-item' && (style.listStyleType !== 'none' || style.listStyleImage !== 'none')));
     surfaces.push({
       box, clip: null, parent, path, hasClass: element.hasAttribute('class'), complex, paintOutsideBox,
       untrackedLayers, scale: devicePixelRatio,
-      hidden: style.visibility !== 'visible' || geometry.ancestorOpacity(element, true) ||
+      hidden: (!svgViewport && style.visibility !== 'visible') || geometry.ancestorOpacity(element, true) ||
         (!element.getClientRects().length && style.display !== 'contents'),
       paint, selfPaint, rectangularPaint,
+      observeVisibility: [...element.classList].some(name => visibilityNames.has(name)),
+      observePointer: [...element.classList].some(name => pointerNames.has(name)),
+      rendered: element.getClientRects().length > 0,
+      pointerVisible: style.visibility === 'visible' || svg,
+      pointerEvents: style.pointerEvents,
+      pointerShape: !rounded && !element.closest('svg, canvas, iframe, object, embed, area') &&
+        style.display !== 'inline',
+      boxlessControl: element.matches('area'),
+      pointerOutsideBox: (svg || textOverflows) && style.display !== 'none',
+      separateReceiver: element.matches('a[href], area[href], button, input, select, textarea, label, summary, ' +
+        'iframe, object, embed, [contenteditable], [tabindex], [role="button" i], [role="link" i]'),
     });
   }
 
-  const selected = elements.filter((_, index) => !surfaces[index].hidden && !surfaces[index].complex);
+  const selected = elements.filter((_, index) => surfaces[index].rendered && !surfaces[index].complex);
   let margin = 1;
   for (const { box } of surfaces) {
     margin = Math.max(margin, Math.ceil(Math.abs(box.left)), Math.ceil(Math.abs(box.right)),
       Math.ceil(Math.abs(box.top)), Math.ceil(Math.abs(box.bottom)));
   }
   // Blink clamps root margins to its layout-coordinate range.
-  if (!selected.length || margin > 1_000_000) return surfaces;
+  if (!selected.length || margin > 1_000_000) return { surfaces, viewport };
 
   await new Promise<void>(resolve => {
     let remaining = selected.length;
@@ -247,5 +363,5 @@ async function measureSurfaces(): Promise<Surface[]> {
     }, { rootMargin: `${margin + 1}px` });
     selected.forEach(element => observer.observe(element));
   });
-  return surfaces;
+  return { surfaces, viewport };
 }
