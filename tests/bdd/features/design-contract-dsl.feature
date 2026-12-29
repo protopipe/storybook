@@ -1058,3 +1058,314 @@ Feature: Verify design guarantees in a composed page
       When the composition build checks the Default scenario
       Then the build passes
       And the Variant checks on Variant include 1 pass and 0 failures
+
+  Rule: A nested exception edits only the selected template path and conditions
+
+    Example: Relax only the mobile purchase button of the variant
+      Given the rendered composition is
+        """
+        <article class="ExperimentCard">
+          <div class="buyButton" style="width:30px"></div>
+          <div class="cancelButton" style="width:44px"></div>
+        </article>
+        """
+      And the MobileFirst design is
+        """
+        Design of "MobileFirst"
+          Ruleset "Touchbutton"
+            width at least 44px
+        """
+      And the StrategyCard design is
+        """
+        Design of "StrategyCard"
+          on mobile
+            its "buyButton"
+              follows "Touchbutton" of "MobileFirst"
+            its "cancelButton"
+              follows "Touchbutton" of "MobileFirst"
+          on desktop
+            its "buyButton"
+              follows "Touchbutton" of "MobileFirst"
+        """
+      And the ExperimentCard design is
+        """
+        Design of "ExperimentCard"
+          is similar to "StrategyCard"
+            except in "Touchbutton" of "MobileFirst"
+              on mobile
+                its "buyButton"
+                  width at least 30px instead of 44px
+        """
+      When the composition build checks the Default scenario tagged mobile
+      Then the build passes
+      And the ExperimentCard check on buyButton passes
+      And the ExperimentCard check on cancelButton passes
+      When the composition build checks the Default scenario tagged desktop
+      Then the build fails with 1 failed check
+      And the ExperimentCard check on buyButton fails
+      And the failing check reports "requires width at least 44px"
+
+    Example: An unqualified nested exception replaces a repeated identical assertion
+      Given the rendered composition is
+        """
+        <article class="Variant"><div class="buyButton" style="width:30px"></div></article>
+        """
+      And the Template design is
+        """
+        Design of "Template"
+          Ruleset "Touch"
+            width at least 44px
+          Ruleset "Accessibility"
+            width at least 44px
+          its "buyButton"
+            follows "Touch"
+            follows "Accessibility"
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Template"
+            except
+              its "buyButton"
+                width at least 30px
+        """
+      When the composition build checks the Default scenario
+      Then the build passes
+      And the Variant check on buyButton passes
+
+    Example: A stale path fails before rendering
+      Given the rendered composition is
+        """
+        <article class="Variant"></article>
+        """
+      And the Template design is
+        """
+        Design of "Template"
+          its "cancelButton"
+            width at least 44px
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Template"
+            except
+              its "buyButton"
+                width at least 30px
+        """
+      When the composition build checks the Default scenario
+      Then contract resolution fails before view preparation and reports "found 0"
+
+    Example: A different ruleset on the same object still blocks relaxation
+      Given the rendered composition is
+        """
+        <article class="Variant"><div class="buyButton" style="width:60px"></div></article>
+        """
+      And the Template design is
+        """
+        Design of "Template"
+          Ruleset "Touch"
+            width at least 44px
+          Ruleset "Accessibility"
+            width at least 36px
+          its "buyButton"
+            follows "Touch"
+            follows "Accessibility"
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Template"
+            except in "Touch" of "Template"
+              its "buyButton"
+                width at least 30px
+        """
+      When the composition build checks the Default scenario
+      Then contract resolution fails before view preparation and reports "36px"
+
+    Example: Removing a nested measurement retains the required object
+      Given the rendered composition is
+        """
+        <article class="Variant"></article>
+        """
+      And the Template design is
+        """
+        Design of "Template"
+          its "buyButton"
+            width at least 44px
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Template"
+            except
+              its "buyButton"
+                without minimum width
+        """
+      When the composition build checks the Default scenario
+      Then the build fails with 1 failed check
+      And the failing check reports 'expected exactly one "buyButton" but found 0'
+
+    Example: A replacement targets only the last member of the first visual row
+      Given the rendered composition is
+        """
+        <style>
+          .Variant { display: grid; grid-template-columns: 60px 60px; }
+          .card { height: 20px; }
+        </style>
+        <article class="Variant">
+          <div class="card" style="width:44px">First</div>
+          <div class="card" style="width:30px">Last</div>
+        </article>
+        """
+      And the Template design is
+        """
+        Design of "Template"
+          all "card" grouped by row
+            first row
+              first "card"
+                width at least 44px
+              last "card"
+                width at least 44px
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Template"
+            except
+              all "card" grouped by row
+                first row
+                  last "card"
+                    width at least 30px instead of 44px
+        """
+      When the composition build checks the Default scenario
+      Then the build passes
+      And the Variant checks on card include 2 passes and 0 failures
+
+  Rule: Ordered selections with the same target cannot impose incompatible bounds
+
+    Example: The same first card in each row has contradictory bounds
+      Given the rendered composition is
+        """
+        <article class="Variant"><div class="card">A</div></article>
+        """
+      And the Minimum design is
+        """
+        Design of "Minimum"
+          all "card" grouped by row
+            first "card"
+              width at least 44px
+        """
+      And the Maximum design is
+        """
+        Design of "Maximum"
+          all "card" grouped by row
+            first "card"
+              width at most 36px
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Minimum"
+          is similar to "Maximum"
+        """
+      When the composition build checks the Default scenario
+      Then contract resolution fails before view preparation and reports "width"
+
+    Example: The last member of the last column has contradictory bounds
+      Given the rendered composition is
+        """
+        <article class="Variant"><div class="card">A</div></article>
+        """
+      And the Minimum design is
+        """
+        Design of "Minimum"
+          all "card" grouped by column
+            last column
+              last "card"
+                height at least 44px
+        """
+      And the Maximum design is
+        """
+        Design of "Maximum"
+          all "card" grouped by column
+            last column
+              last "card"
+                height at most 36px
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Minimum"
+          is similar to "Maximum"
+        """
+      When the composition build checks the Default scenario
+      Then contract resolution fails before view preparation and reports "height"
+
+    Example: The first row shares a constraint with every row
+      Given the rendered composition is
+        """
+        <article class="Variant"><div class="card">A</div></article>
+        """
+      And the Minimum design is
+        """
+        Design of "Minimum"
+          all "card" grouped by row
+            first "card"
+              width at least 44px
+        """
+      And the Maximum design is
+        """
+        Design of "Maximum"
+          all "card" grouped by row
+            first row
+              first "card"
+                width at most 36px
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Minimum"
+          is similar to "Maximum"
+        """
+      When the composition build checks the Default scenario
+      Then contract resolution fails before view preparation and reports "width"
+
+    Scenario Outline: The first and last member may refer to distinct rendered cards
+      Given the rendered composition is
+        """
+        <style>
+          .Variant { display: grid; grid-template-columns: 60px 60px; }
+          .card { height: 20px; }
+        </style>
+        <article class="Variant">
+          <div class="card" style="width:44px">First</div>
+          <last card>
+        </article>
+        """
+      And the Minimum design is
+        """
+        Design of "Minimum"
+          all "card" grouped by row
+            first "card"
+              width at least 44px
+        """
+      And the Maximum design is
+        """
+        Design of "Maximum"
+          all "card" grouped by row
+            last "card"
+              width at most 36px
+        """
+      And the Variant design is
+        """
+        Design of "Variant"
+          is similar to "Minimum"
+          is similar to "Maximum"
+        """
+      When the composition build checks the Default scenario
+      Then the Variant checks on card include <passes> passes and <failures> failures
+
+      Examples:
+        | last card                                            | passes | failures |
+        | <div class="card" style="width:30px">Last</div>        | 2      | 0        |
+        |                                                      | 1      | 1        |

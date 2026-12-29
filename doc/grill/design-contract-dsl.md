@@ -485,7 +485,7 @@ the template.
 
 ### Decisions still needed
 
-- **Architecture review.** Review the [EBNF draft and acceptance cross-check](../spec/design-contract-dsl.md), including the proposed nested exception syntax and token conventions. Storybook replay remains future integration work.
+- **Architecture review.** Review the [EBNF draft and acceptance cross-check](../spec/design-contract-dsl.md), including token conventions. Storybook replay remains future integration work.
 
 ## Design handoff
 
@@ -565,12 +565,17 @@ authoritative context combinations from selected contexts and keep a
 scenario attached to its owning component when a selector enters an
 ordinary part. Sol approved the corrected root-comparison scope.
 
-Nested edits inside object paths and filters remain a grammar proposal. The
-static numeric conflict check covers ordinary object selections and
-filters. Assertions within ordered visual selections still run against the
-rendered view.
+At this checkpoint, numeric conflict detection covered ordinary object
+selections and filters, and nested edits remained in the grammar draft.
+The next checkpoint records their implementation.
 
 The full TypeScript and build checks passed, together with 32 Node checks,
 76 Cucumber scenarios and 548 steps, and 26 Playwright regressions. The
 executable DSL feature contains 49 scenarios, including 23 new comparison
 and exception cases.
+
+The focused nested exception first failed on unsupported syntax. The focused
+ordered conflict first failed because it reached view preparation. The final
+TypeScript and build checks passed, as did 32 Node checks, 87 Cucumber scenarios
+with 640 steps, and 26 Playwright regressions. The DSL feature gained 11
+executable examples. Sol approved the implemented scope.

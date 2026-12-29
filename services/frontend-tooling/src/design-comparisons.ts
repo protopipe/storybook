@@ -1,4 +1,5 @@
-import { editTemplate, predicate, type Measurement } from './design-exceptions.ts';
+import { mapAssertions, targetNames, type Branch, type Measurement } from './design-tree.ts';
+import { editTemplate, predicate } from './design-exceptions.ts';
 import type { Line, Rule } from './design-parser.ts';
 
 interface Design {
@@ -21,7 +22,7 @@ export function resolveComparisons(inputs: Design[], available: string[], contex
     if (cached) return cached;
     if (path.includes(id)) throw new Error(`Comparison cycle: ${[...path, id].join(' -> ')}`);
     path.push(id);
-    const replacements: Measurement[] = [];
+    const replacements = new Set<Measurement>();
     const inherited = comparisons.flatMap(({ name, line }) => {
       const template = templates.get(name);
       if (!template) throw new Error(`Unknown design "${name}"`);
@@ -38,52 +39,69 @@ export function resolveComparisons(inputs: Design[], available: string[], contex
   // obligations only for the final checks on this rendered design.
   return inputs.map(design => {
     const all = visit(design);
+    if (!design.comparisons.length) return { id: design.id, rules: all };
     const seen = new Set<string>();
-    const rules = all.filter(rule => {
-      if (!design.comparisons.length || rule.kind !== 'measure') return true;
-      const key = `${predicate(rule)} ${rule.pixels}`;
-      if (seen.has(key)) return false;
+    const rules = mapAssertions(all, (rule, parents) => {
+      if (rule.kind !== 'measure') return undefined;
+      const key = JSON.stringify([targetNames(parents), predicate(rule), rule.pixels]);
+      if (seen.has(key)) return null;
       seen.add(key);
-      return true;
+      return undefined;
     });
     return { id: design.id, rules };
   });
 }
 
-interface Scope {
-  path: string[];
-  ownerDepth: number;
-  scenarios: Map<number, string>;
-  tags: string[];
+interface Step {
+  name: string;
+  axis?: string;
+  groupEdge?: string;
+  memberEdge?: string;
 }
 
-interface ScopedBound extends Scope {
+interface ScopedBound {
+  path: Step[];
+  scenarios: Map<number, string>;
+  tags: string[];
   rule: Measurement;
 }
 
-function collectBounds(rules: Rule[], scope: Scope, components: Set<string>, bounds: ScopedBound[]) {
-  for (const rule of rules) {
-    if (rule.kind === 'measure') bounds.push({ ...scope, rule });
-    if (rule.kind === 'select') {
-      const path = [...scope.path, rule.name];
-      const ownerDepth = components.has(rule.name) ? path.length : scope.ownerDepth;
-      collectBounds(rule.rules, { ...scope, path, ownerDepth }, components, bounds);
-    }
-    if (rule.kind === 'filter') {
-      const scenarios = new Map(scope.scenarios);
-      if (rule.when) {
-        const previous = scenarios.get(scope.ownerDepth);
-        if (previous && previous !== rule.when) continue;
-        scenarios.set(scope.ownerDepth, rule.when);
+function scopeOf(rule: Measurement, parents: Branch[], components: Set<string>): ScopedBound | undefined {
+  const path: Step[] = [];
+  const scenarios = new Map<number, string>();
+  const tags: string[] = [];
+  let ownerDepth = 0;
+  let group: Step | undefined;
+  for (const node of parents) {
+    if (node.kind === 'filter') {
+      if (node.tag) tags.push(node.tag);
+      if (node.when) {
+        if (scenarios.has(ownerDepth) && scenarios.get(ownerDepth) !== node.when) return;
+        scenarios.set(ownerDepth, node.when);
       }
-      const tags = rule.tag ? [...scope.tags, rule.tag] : scope.tags;
-      collectBounds(rule.rules, { ...scope, scenarios, tags }, components, bounds);
+    } else if (node.kind === 'group') group = { name: node.name, axis: node.axis };
+    else if (node.kind === 'edge') group = { ...group!, groupEdge: node.edge };
+    else {
+      const step = node.kind === 'member' ? { ...group!, memberEdge: node.edge } : group ?? { name: node.name };
+      path.push(step);
+      if (components.has(step.name)) ownerDepth = path.length;
+      group = undefined;
     }
   }
+  return { rule, path, scenarios, tags };
+}
+
+// A check on every row also applies to its first row. First and last are
+// distinct symbolic targets even if a particular render has only one row.
+function sharesTarget(a: Step, b: Step): boolean {
+  if (a.name !== b.name) return false;
+  if (a.axis && b.axis && a.axis !== b.axis) return false;
+  if (a.groupEdge && b.groupEdge && a.groupEdge !== b.groupEdge) return false;
+  return !a.memberEdge || !b.memberEdge || a.memberEdge === b.memberEdge;
 }
 
 function coexist(a: ScopedBound, b: ScopedBound, contexts?: Contexts): boolean {
-  if (a.path.length !== b.path.length || a.path.some((name, index) => name !== b.path[index])) return false;
+  if (a.path.length !== b.path.length || a.path.some((step, index) => !sharesTarget(step, b.path[index]))) return false;
   for (const [level, scenario] of a.scenarios) {
     if (b.scenarios.has(level) && b.scenarios.get(level) !== scenario) return false;
   }
@@ -101,13 +119,19 @@ function permits(rule: Measurement, pixels: number): boolean {
 }
 
 function validateBounds(
-  id: string, rules: Rule[], replacements: Measurement[], components: Set<string>, contexts?: Contexts,
+  id: string, rules: Rule[], replacements: Set<Measurement>, components: Set<string>, contexts?: Contexts,
 ) {
   const bounds: ScopedBound[] = [];
-  const root: Scope = { path: [], ownerDepth: 0, scenarios: new Map(), tags: [] };
-  collectBounds(rules, root, components, bounds);
-  for (const edit of replacements) {
-    const target = { ...root, rule: edit };
+  mapAssertions(rules, (item, parents) => {
+    if (item.kind === 'measure') {
+      const bound = scopeOf(item, parents, components);
+      if (bound) bounds.push(bound);
+    }
+    return undefined;
+  });
+  for (const target of bounds) {
+    const edit = target.rule;
+    if (!replacements.has(edit)) continue;
     const blocker = bounds.find(bound => bound.rule.property === edit.property &&
       coexist(target, bound, contexts) && !permits(bound.rule, edit.pixels));
     if (blocker) {

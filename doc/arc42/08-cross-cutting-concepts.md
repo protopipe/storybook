@@ -231,11 +231,14 @@ by the grouping. The non-overlap assertion also works on an ungrouped
 collection. Unsupported statements cause a syntax error.
 
 Design comparisons resolve before browser preparation. The adapter supports
-multiple compatible templates, numeric replacements at the template root,
-source-qualified root exceptions and omission of supported root assertions
-or ruleset contributions. An exception applies only to its comparison.
+multiple compatible templates, numeric replacements and predicate omissions
+at the root or within a mirrored template path. A source-qualified exception
+restricts matching to a specific ruleset. Whole-ruleset omissions can remove
+contributions at the template root. Static numeric conflict checking includes
+ordered selections whose targets overlap by construction. An exception
+applies only to its comparison.
 The publisher catalog can provide the context tag combinations used for
 conflict checks.
 
-Artifact discovery and packaging integration, nested exception targeting,
+Artifact discovery and packaging integration,
 scroll and interaction assertions, and full adapter conformance are future work.

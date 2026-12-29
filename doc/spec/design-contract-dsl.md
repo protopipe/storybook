@@ -89,7 +89,7 @@ to the Page. At that view, the full pointer interaction area must be reachable.
 
 | Topic | Position in this draft |
 | --- | --- |
-| Nested exception targeting | Rounds 8 and 18.10 settle source qualification and matching by scope and conditions. Their literal example targets the root. The proposed nested example below makes the same rule addressable in EBNF. |
+| Scoped ruleset omission | Whole-ruleset omission currently targets a root contribution. A path-specific form such as `except` → `its "buyButton"` → `without "Touchbutton" of "MobileFirst"` would need a language decision. |
 | Token conventions | ASCII keywords and tags, decimal spelling, count words, nonempty blocks and the quote rules remain draft choices. Review escapes, comments and file naming before publishing a version. |
 
 ### Scenario spelling and multiple templates
@@ -119,7 +119,7 @@ stale and ambiguous match checks apply. Omitting an assertion affects only
 the referenced comparison. Required object selections, direct ruleset
 applications and inherited component contracts retain their own semantics.
 
-### Nested targeting proposal
+### Nested exception targeting
 
 A qualified block names the source ruleset. Inside it, use the same object
 selectors and conditions as in the template. The scope and conditions identify
@@ -135,10 +135,19 @@ Design of "ExperimentCard"
           width at least 30px instead of 44px
 ```
 
-The proposed outcome is mobile at least 30px and desktop at least 44px.
-A missing object path, condition or predicate produces a stale exception
-error at contract resolution. Keep this syntax under review until the nested
-examples are agreed.
+The outcome is mobile at least 30px and desktop at least 44px. Repeat the
+template's block path in the same nesting order, including grouping and
+ordered selections if present. A missing object path, condition or predicate
+produces a stale exception error at contract resolution. Omitting the last
+measurement under `its` still requires the object to be present.
+
+### Static conflicts in ordered selections
+
+Two incompatible bounds on the same ordered target fail resolution before
+rendering. A bound on the first card in every row can also conflict with a
+bound on the first card in the first row. Opposite edges may select the same
+object in a one-member group. When the geometry determines whether two
+selections coincide, both assertions run against the rendered view.
 
 
 ## Acceptance cross-check
@@ -187,7 +196,7 @@ build integration or conformance time.
 | An experiment preserves the guarantees of each selected artifact and its composition | 2 | Experiment assignment and preservation of other guarantees belong to artifact selection and integration. |
 | A design can combine compatible comparison templates | 4 | Repeated comparison statements retain jointly applicable requirements. |
 | When selects the named scenario of the scoped instance | 1 | A scenario filter binds to the object scope in which it appears. |
-| A nested exception affects only the matching application of its source | 3 | Proposed nested exception scopes identify the intended source application. |
+| A nested exception affects only the matching application of its source | 3 | The mirrored selectors and filters identify the intended source application. |
 | Reference cycles are reported before rendering | 3 | An active reference cycle fails before rendering and names the chain. |
 | Ambiguous overlapping groups fail before collective assertions | 3 | A bridging span qualifies for both groups and fails unique assignment. The collective check remains unevaluated. |
 | Row grouping rejects objects whose layout bounds overlap in area | 2 | Cards in the same CSS grid cell fail grouping. Edge contact is valid. |
@@ -201,8 +210,9 @@ the unclosed quote and the misaligned dedent. The grammar review adds literal fi
 scenario filters and nested exception targeting. Other rules still express
 some or all of their contract inputs in prose. The table traces that prose to
 the relevant productions and behavior. The Gherkin parser verified the
-examples and their counts. DSL syntax was reviewed by inspection. The draft has 103 examples,
-including 3 boundary proposals pending agreement.
+examples and their counts. DSL syntax was reviewed by inspection. The
+discovery draft has 103 examples. The executable feature records the
+implemented cases and their verification.
 
 Before promoting the feature, turn representative prose inputs into literal
 contract fixtures and add positive and negative cases for the lexical choices

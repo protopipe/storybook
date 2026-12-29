@@ -1,7 +1,6 @@
-import type { GroupItem, Line, Rule } from './design-parser.ts';
+import type { Line, Rule } from './design-parser.ts';
+import { mapAssertions, targetNames, type Assertion, type Measurement } from './design-tree.ts';
 
-export type Measurement = Extract<Rule, { kind: 'measure' }>;
-type Target = { index: number; item?: number; key: string; identity: string; value: number };
 type Change = { source?: string; key: string; pixels?: number; guard?: number };
 const names = { 'at least': 'minimum', 'at most': 'maximum', exactly: 'exact' };
 
@@ -9,37 +8,24 @@ export function predicate(rule: Measurement): string {
   return `${names[rule.bound]} ${rule.property}`;
 }
 
-function collective(item: GroupItem): string | undefined {
+function assertionKey(item: Assertion): string {
   switch (item.kind) {
+    case 'measure': return predicate(item);
+    case 'count': return `minimum count of "${item.name}"`;
     case 'compare': return item.property === 'top' ? 'aligned top' : `same ${item.property}`;
     case 'spacing': return 'equally spaced';
     case 'disjoint': return 'not overlapping';
   }
 }
 
-function targets(rules: Rule[]): Target[] {
-  const result: Target[] = [];
-  rules.forEach((rule, index) => {
-    if (rule.kind === 'measure') {
-      result.push({ index, key: predicate(rule), identity: String(rule.pixels), value: rule.pixels });
-    } else if (rule.kind === 'count') {
-      result.push({ index, key: `minimum count of "${rule.name}"`, identity: String(rule.minimum), value: rule.minimum });
-    } else if (rule.kind === 'group') {
-      rule.items.forEach((item, position) => {
-        const key = collective(item);
-        if (!key) return;
-        const value = 'tolerance' in item ? item.tolerance : 0;
-        const identity = JSON.stringify([rule.name, rule.axis, value]);
-        result.push({ index, item: position, key, identity, value });
-      });
-    }
-  });
-  return result;
+function assertionValue(item: Assertion): number {
+  if (item.kind === 'measure') return item.pixels;
+  if (item.kind === 'count') return item.minimum;
+  return 'tolerance' in item ? item.tolerance : 0;
 }
 
 function parseChange(id: string, line: Line, source?: string): Change {
   const text = line.text;
-  if (line.children.length) throw new SyntaxError(`${id} line ${line.number}: Nested exceptions are unsupported`);
   const omit = /^without +(.+)$/i.exec(text);
   if (omit) {
     const count = /^minimum +count +of +"([^"]+)"$/i.exec(omit[1]);
@@ -54,63 +40,92 @@ function parseChange(id: string, line: Line, source?: string): Change {
   return { source, key, pixels: Number(match[3]), guard: match[4] === undefined ? undefined : Number(match[4]) };
 }
 
-/** Match every edit against the unchanged template, including all contributing paths. */
-export function editTemplate(id: string, template: string, lines: Line[], rules: Rule[], replacements: Measurement[]) {
-  if (!lines.length) return rules;
-  const candidates = targets(rules);
-  const edits = new Map<number, number | null>();
-  const omissions = new Set<Target>();
-  function setEdit(index: number, value: number | null) {
-    if (edits.has(index)) throw new Error(`Overlapping edits in "${id}" for "${template}"`);
-    edits.set(index, value);
-  }
-  function apply({ source, key, guard, pixels }: Change) {
-    const matches = candidates.filter(candidate => candidate.key === key &&
-      (!source || rules[candidate.index].sources?.includes(source)));
-    const count = new Set(matches.map(match => match.identity)).size;
-    if (!count) throw new Error(`Expected one match for ${key}, found 0 in "${template}"`);
-    if (count > 1) throw new Error(`Ambiguous exception for ${key}: ${count} matches in "${template}"`);
-    if (guard !== undefined && guard !== matches[0].value)
-      throw new Error(`Expected ${key} ${guard}px, found ${matches[0].value}px`);
-    for (const match of matches) {
-      if (match.item === undefined) setEdit(match.index, pixels ?? null);
-      else if (omissions.has(match)) throw new Error(`Duplicate omission of ${key}`);
-      else omissions.add(match);
-    }
-  }
+interface Edit extends Change {
+  path: string[];
+  matches: Map<string, number>;
+}
 
+function target(id: string, line: Line): string {
+  const tag = /^on +([a-z][a-z0-9_-]*)$/i.exec(line.text);
+  if (tag) return `on ${tag[1]}`;
+  const group = /^(first|last) +(row|column)$/i.exec(line.text);
+  if (group) return `${group[1]} ${group[2]}`.toLowerCase();
+  const selection = /^(its|optional|each|first|last|when|all) +"([^"]+)"(?: +grouped +by +(row|column))?$/i.exec(line.text);
+  if (!selection || (selection[3] && selection[1].toLowerCase() !== 'all'))
+    throw new SyntaxError(`${id} line ${line.number}: Invalid exception target`);
+  const axis = selection[3] ? ` grouped by ${selection[3].toLowerCase()}` : '';
+  return `${selection[1].toLowerCase()} "${selection[2]}"${axis}`;
+}
+
+function parseEdits(id: string, template: string, lines: Line[]) {
+  const edits: Edit[] = [];
+  const omitted = new Set<string>();
+  function add(line: Line, path: string[], source?: string) {
+    if (!line.children.length) {
+      edits.push({ ...parseChange(id, line, source), path, matches: new Map() });
+      return;
+    }
+    const nested = [...path, target(id, line)];
+    for (const child of line.children) add(child, nested, source);
+  }
   for (const line of lines) {
     const block = /^except(?: +in +"([^"]+)"(?: +of +"([^"]+)")?)?$/i.exec(line.text);
     if (block && line.children.length) {
       const source = block[1] && `"${block[1]}" of "${block[2] ?? template}"`;
-      for (const child of line.children) apply(parseChange(id, child, source));
+      for (const child of line.children) add(child, [], source);
       continue;
     }
     if (!/^without +/i.test(line.text) || line.children.length)
       throw new SyntaxError(`${id} line ${line.number}: Expected except block or without`);
     const omit = /^without +"([^"]+)"(?: +of +"([^"]+)")?$/i.exec(line.text);
-    if (!omit) apply(parseChange(id, line));
+    if (!omit) add(line, []);
     else {
       const source = `"${omit[1]}" of "${omit[2] ?? template}"`;
-      const before = edits.size;
-      rules.forEach((rule, index) => {
-        if (rule.sources?.includes(source)) setEdit(index, null);
-      });
-      if (before === edits.size) throw new Error(`Missing ruleset contribution ${source}`);
+      if (omitted.has(source)) throw new Error(`Duplicate omission of ${source}`);
+      omitted.add(source);
     }
   }
+  return { edits, omitted };
+}
 
-  return rules.flatMap((rule, index): Rule[] => {
-    const pixels = edits.get(index);
-    if (pixels === null) return [];
-    if (pixels !== undefined && rule.kind === 'measure') {
-      const replacement = { ...rule, pixels };
-      replacements.push(replacement);
-      return [replacement];
-    }
-    if (rule.kind !== 'group' || !omissions.size) return [rule];
-    const omitted = new Set([...omissions].filter(target => target.index === index).map(target => target.item));
-    const items = rule.items.filter((_, position) => !omitted.has(position));
-    return items.length ? [{ ...rule, items }] : [];
+function verifyMatch(edit: Edit, template: string) {
+  const { matches, key, guard } = edit;
+  if (!matches.size) throw new Error(`Expected one match for ${key}, found 0 in "${template}"`);
+  if (matches.size > 1) throw new Error(`Ambiguous exception for ${key}: ${matches.size} matches in "${template}"`);
+  const [value] = matches.values();
+  if (guard !== undefined && guard !== value) throw new Error(`Expected ${key} ${guard}px, found ${value}px`);
+}
+
+/** Match all edits against unchanged assertions. Keep source information on every
+ * enclosing path so lexical applications and repeated uses stay independent.
+ */
+export function editTemplate(id: string, template: string, lines: Line[], rules: Rule[], replacements: Set<Measurement>) {
+  if (!lines.length) return rules;
+  const { edits, omitted } = parseEdits(id, template, lines);
+  for (const source of omitted) {
+    if (!rules.some(rule => rule.sources?.includes(source))) throw new Error(`Missing ruleset contribution ${source}`);
+  }
+  const result = rules.flatMap(root => {
+    const removeRoot = root.sources?.some(source => omitted.has(source));
+    const mapped = mapAssertions([root], (item, parents) => {
+      const key = assertionKey(item);
+      const path = targetNames(parents);
+      const shorthand = parents.length === 1 && parents[0].kind === 'group';
+      const matching = edits.filter(edit => {
+        if (edit.key !== key) return false;
+        if (edit.source && ![...parents, item].some(node => 'sources' in node && node.sources?.includes(edit.source!))) return false;
+        if (!edit.path.length && shorthand) return true;
+        return path.length === edit.path.length && path.every((step, i) => step === edit.path[i]);
+      });
+      if (!matching.length) return undefined;
+      if (removeRoot || matching.length > 1) throw new Error(`Overlapping edits in "${id}" for "${template}"`);
+      const [edit] = matching;
+      const value = assertionValue(item);
+      edit.matches.set(JSON.stringify([path, value]), value);
+      return edit.pixels ?? null;
+    }, [], replacements);
+    return removeRoot ? [] : mapped;
   });
+  for (const edit of edits) verifyMatch(edit, template);
+  return result;
 }

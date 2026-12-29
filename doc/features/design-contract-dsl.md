@@ -3,7 +3,7 @@
 These examples capture agreed behavior from the [Grill Session](../grill/design-contract-dsl.md).
 They are proposed Cucumber wording for review. They do not run in the acceptance suite.
 Start with the first rule. The remaining examples document decisions for later work.
-The round tags trace each rule to the conversation. Examples tagged `@boundary_proposal` await agreement. Gherkin describes behavior
+The round tags trace each rule to the conversation. Gherkin describes behavior
 of the language, while component authors write the compact design DSL.
 
 ```gherkin
@@ -655,7 +655,7 @@ Feature: Verify design guarantees in a composed page
       When both cards render at 40px wide
       Then only the Selected card fails the width check
 
-  @boundary_proposal
+  @grammar_review
   Rule: A nested exception affects only the matching application of its source
 
     Background:
