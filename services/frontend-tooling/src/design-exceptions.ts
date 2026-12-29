@@ -1,5 +1,5 @@
 import type { Line, Rule } from './design-parser.ts';
-import { mapAssertions, targetNames, type Assertion, type Branch, type Measurement } from './design-tree.ts';
+import { canonicalObservation, mapAssertions, targetNames, type Assertion, type Branch, type Measurement } from './design-tree.ts';
 
 type Change = { source?: string; key: string; pixels?: number; guard?: number };
 const names = { 'at least': 'minimum', 'at most': 'maximum', exactly: 'exact' };
@@ -29,8 +29,8 @@ function parseChange(id: string, line: Line, text: string, source?: string): Cha
   const omit = /^without +(.+)$/i.exec(text);
   if (omit) {
     const count = /^minimum +count +of +"([^"]+)"$/i.exec(omit[1]);
-    const key = count ? `minimum count of "${count[1]}"` : omit[1].toLowerCase().replace(/ +/g, ' ');
-    return { key: key === 'fully in viewport' ? 'in viewport' : key, source };
+    const key = count ? `minimum count of "${count[1]}"` : canonicalObservation(omit[1]);
+    return { key, source };
   }
   const match = /^(width|height|font +size|padding) +at +(least|most) +([0-9]+(?:\.[0-9]+)?)px(?: +instead +of +([0-9]+(?:\.[0-9]+)?)px)?$/i.exec(text);
   if (!match || !Number.isFinite(Number(match[3])) || !Number.isFinite(Number(match[4] ?? 0)))

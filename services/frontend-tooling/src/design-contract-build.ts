@@ -1,6 +1,8 @@
 import type { Page } from '@playwright/test';
 import { compileDesignContracts, type DesignCatalog, type DesignCheck, type DesignContract, type DesignContext } from './design-contracts.ts';
 
+export { DesignAdapterCapabilityError } from './design-contracts.ts';
+
 export interface DesignBuildView {
   context: DesignContext;
   prepare(page: Page): Promise<void>;

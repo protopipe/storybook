@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { Given, Then, When } from '@cucumber/cucumber';
 import { createHost, type Render } from '@protopipe/frontend-runtime';
-import { DesignContractBuildError, compileDesignContractBuild, type DesignBuildCheck } from '@protopipe/frontend-tooling/design-contract-build';
+import { DesignAdapterCapabilityError, DesignContractBuildError, compileDesignContractBuild, type DesignBuildCheck } from '@protopipe/frontend-tooling/design-contract-build';
 import type { AcceptanceWorld } from '../support/world.ts';
 
 interface Fixture {
@@ -10,6 +10,7 @@ interface Fixture {
   failed?: boolean;
   html?: string;
   resolutionError?: Error;
+  capabilityError?: DesignAdapterCapabilityError;
   prepared?: boolean;
   declaredTags?: string[];
   contexts?: { tags: string[] }[];
@@ -41,6 +42,8 @@ async function checkComposition(world: AcceptanceWorld, html: string, scenario: 
   fixture.failed = false;
   fixture.prepared = false;
   fixture.resolutionError = undefined;
+  fixture.capabilityError = undefined;
+  fixture.checks = [];
   try {
     const verify = compileDesignContractBuild(fixture.contracts, fixture.declaredTags && { tags: fixture.declaredTags, contexts: fixture.contexts });
     const page = await world.openBrowser();
@@ -52,6 +55,10 @@ async function checkComposition(world: AcceptanceWorld, html: string, scenario: 
       },
     }]);
   } catch (error) {
+    if (error instanceof DesignAdapterCapabilityError) {
+      fixture.capabilityError = error;
+      return;
+    }
     if (!(error instanceof DesignContractBuildError)) {
       if (fixture.prepared || !(error instanceof Error)) throw error;
       fixture.resolutionError = error;
@@ -93,7 +100,19 @@ Then('the build fails with {int} failed check(s)', function (this: AcceptanceWor
 Then('the build passes', function (this: AcceptanceWorld) {
   const fixture = fixtures.get(this)!;
   assert.ifError(fixture.resolutionError);
+  assert.ifError(fixture.capabilityError);
   assert.equal(fixture.failed, false);
+});
+
+Then('the browser adapter reports unsupported {string} for {word} in {word}', function (
+  this: AcceptanceWorld, predicate: string, contract: string, scenario: string,
+) {
+  const fixture = fixtures.get(this)!;
+  assert.ifError(fixture.resolutionError);
+  assert.equal(fixture.failed, false);
+  assert.equal(fixture.capabilityError?.message,
+    `Browser adapter does not support "${predicate}" in "${contract}" for scenario "${scenario}".`);
+  assert.deepEqual(fixture.checks, []);
 });
 
 Then(/^the (\w+) check on (\w+) (passes|fails)$/, function (this: AcceptanceWorld, contract: string, object: string, outcome: string) {

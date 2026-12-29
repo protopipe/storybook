@@ -2,6 +2,7 @@ import type { Page } from '@playwright/test';
 import type { Observation } from './design-parser.ts';
 
 export type Landing = 'top' | 'bottom' | number;
+export type UnsupportedObservation = Extract<Observation, 'visible' | 'partially visible' | 'clickable'>;
 
 export interface RenderedObject {
   names: string[];
@@ -24,7 +25,9 @@ export interface RenderedObject {
   children: RenderedObject[];
 }
 
-export function observe(predicate: Observation, current: RenderedObject, initial: RenderedObject): boolean {
+export function observe(
+  predicate: Exclude<Observation, UnsupportedObservation>, current: RenderedObject, initial: RenderedObject,
+): boolean {
   if (predicate === 'enabled' || predicate === 'disabled') return current.activation === predicate;
   const fold = initial.viewportHeight;
   if (predicate === 'above the fold') return initial.height > 0 && initial.bottom <= fold;

@@ -1798,3 +1798,88 @@ Feature: Verify design guarantees in a composed page
       Then the build passes
       And the Checkout check on buyButton passes
       And the Checkout check on helpButton passes
+
+  @adapter-capability
+  Rule: Applicable observations require full adapter support
+
+    Example: An inherited pointer check requires full-area hit testing
+      Given the rendered composition is
+        """
+        <main class="Page">
+          <section class="Checkout"><button class="buyButton">Buy</button></section>
+        </main>
+        """
+      And Page is a component without a design contract
+      And the Checkout design is
+        """
+        Design of "Checkout"
+          its "buyButton"
+            enabled
+            clickable
+        """
+      When the composition build checks the Default scenario
+      Then the browser adapter reports unsupported "clickable" for Checkout in Default
+
+    Scenario Outline: Visibility cannot be inferred from the viewport
+      Given the rendered composition is
+        """
+        <main class="Checkout"><button class="buyButton">Buy</button></main>
+        """
+      And the Checkout design is
+        """
+        Design of "Checkout"
+          its "buyButton"
+            <assertion>
+        """
+      When the composition build checks the Default scenario
+      Then the browser adapter reports unsupported "<capability>" for Checkout in Default
+
+      Examples:
+        | assertion         | capability        |
+        | visible           | visible           |
+        | fully visible     | visible           |
+        | partially visible | partially visible |
+
+    Example: Only the active usage context requires a pointer observation
+      Given the rendered composition is
+        """
+        <main class="Checkout"><button class="buyButton">Buy</button></main>
+        """
+      And the publisher catalog declares only mobile
+      And the Checkout design is
+        """
+        Design of "Checkout"
+          its "buyButton"
+            enabled
+          on mobile
+            its "buyButton"
+              clickable
+        """
+      When the composition build checks the Default scenario
+      Then the build passes
+      And the Checkout check on buyButton passes
+      When the composition build checks the Default scenario tagged mobile
+      Then the browser adapter reports unsupported "clickable" for Checkout in Default
+
+    Example: A comparison can omit a visibility observation from its own scope
+      Given the rendered composition is
+        """
+        <main class="Checkout"><button class="buyButton">Buy</button></main>
+        """
+      And the Template design is
+        """
+        Design of "Template"
+          its "buyButton"
+            enabled
+            visible
+        """
+      And the Checkout design is
+        """
+        Design of "Checkout"
+          is similar to "Template"
+            its "buyButton"
+              except without fully visible
+        """
+      When the composition build checks the Default scenario
+      Then the build passes
+      And the Checkout check on buyButton passes

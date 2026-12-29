@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { edgeGaps, edgeMembers, hasOverlap, visualGroups } from './design-groups.ts';
-import { readObjects, observe, type RenderedObject, type Landing } from './design-view.ts';
+import { readObjects, observe, type RenderedObject, type Landing, type UnsupportedObservation } from './design-view.ts';
 import { parseDesigns, type GroupItem, type Rule } from './design-parser.ts';
 
 export interface DesignContract {
@@ -25,6 +25,13 @@ export interface DesignCheck {
   instance: string;
   passed: boolean;
   message: string;
+}
+
+export class DesignAdapterCapabilityError extends Error {
+  constructor(readonly predicate: UnsupportedObservation, readonly contract: string, readonly scenario: string) {
+    super(`Browser adapter does not support "${predicate}" in "${contract}" for scenario "${scenario}".`);
+    this.name = 'DesignAdapterCapabilityError';
+  }
 }
 
 export async function checkDesignContracts(
@@ -94,7 +101,11 @@ async function evaluateInstance(
         if (rule.at) await checkView(scope, object, owner, rule.at, rule.rules);
         else await evaluate(scope, object, rule.rules, owner);
       } else if (rule.kind === 'observe') {
-        const passed = observe(rule.predicate, scope, initial[scope.index]);
+        const { predicate } = rule;
+        if (predicate === 'visible' || predicate === 'partially visible' || predicate === 'clickable') {
+          throw new DesignAdapterCapabilityError(predicate, contract, owner.scenario ?? context.scenario);
+        }
+        const passed = observe(predicate, scope, initial[scope.index]);
         report(owner, object, passed, `${object} ${passed ? 'is' : 'is not'} ${rule.predicate}.`);
       } else if (rule.kind === 'measure') {
         const values = [scope[rule.property]].flat();

@@ -1,4 +1,5 @@
 import { resolveComparisons } from './design-comparisons.ts';
+import { canonicalObservation } from './design-tree.ts';
 
 type Property = 'font size' | 'width' | 'height' | 'padding';
 type Bound = 'at least' | 'at most' | 'exactly';
@@ -26,6 +27,7 @@ export type GroupItem = Comparison | Selection
 
 const observations = [
   'enabled', 'disabled',
+  'visible', 'partially visible', 'clickable',
   'in viewport', 'partially in viewport', 'outside viewport',
   'above the fold', 'across the fold', 'below the fold',
 ] as const;
@@ -218,8 +220,8 @@ function parseRules(
     const selected = selectionRule(line);
     if (selected) return selected;
     if (line.children.length) fail(line.children[0], 'Unexpected indentation');
-    const normalized = line.text.toLowerCase().replace(/ +/g, ' ');
-    const observation = observations.find(key => key === (normalized === 'fully in viewport' ? 'in viewport' : normalized));
+    const canonical = canonicalObservation(line.text);
+    const observation = observations.find(key => key === canonical);
     if (observation) return { kind: 'observe', predicate: observation };
     const reference = application(line.text);
     if (reference) return reference;

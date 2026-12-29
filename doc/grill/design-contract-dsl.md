@@ -638,3 +638,25 @@ then passed. The review found and verified support for inherited ARIA state.
 TypeScript, build and all 13 targeted Chromium scenarios with 99 steps passed
 on the final revision. These include six activation and seven scroll
 scenarios. Sol approved the implemented scope.
+
+### Browser adapter capability errors
+
+The parser recognizes the visibility and pointer assertions agreed in rounds
+14 and 15. Full visibility uses the same assertion key for both spellings,
+including comparison omissions. The safeguard from round 18 rejects an
+unsupported observation when evaluation reaches an applicable rendered target.
+The adapter reports the predicate, contract and resolved scenario as a
+capability error, and the build returns no assertion results. Resolving
+applicability at evaluation time preserves scoped selection, empty collections
+and per-instance scenario selection.
+
+The focused inherited-pointer example initially failed with a syntax error.
+The visibility spelling in comparison omissions initially failed to match
+the canonical assertion. A shared normalizer fixed both paths. Sol approved
+the corrected revision after 23 direct checks. Browser visibility and
+full-area pointer observation remain open. Bounding boxes omit paint
+occlusion, and sampled pointer hit tests can miss blocked areas.
+
+TypeScript, the workspace build, 32 Node tests and the complete Cucumber
+run passed. The Chromium run executed 112 scenarios and 832 steps,
+including six new capability scenarios.

@@ -253,5 +253,13 @@ Custom controls require a recognized first role token. These assertions
 observe activation state independently of the viewport and dispatch no
 input.
 
+The language accepts `visible`, `fully visible`, `partially visible`, and
+`clickable`. Both spellings of full visibility resolve to the same
+assertion, including in comparison exceptions. When an observation applies
+to a rendered target, the current browser adapter aborts the build with a
+capability error for the owning contract and scenario. The build returns no
+assertion results on that path. Context and scenario filters and scoped
+selection determine applicability.
+
 Artifact discovery and packaging integration, full-area pointer hit testing,
-visual visibility, and full adapter conformance are future work.
+visual visibility evaluation, and full adapter conformance are future work.

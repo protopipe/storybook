@@ -5,6 +5,13 @@ export type Assertion = Exclude<Rule | GroupItem, Branch>;
 export type Measurement = Extract<Rule, { kind: 'measure' }>;
 type Visit = (assertion: Assertion, path: Branch[], omitted: boolean) => number | null | undefined;
 
+export function canonicalObservation(text: string): string {
+  const normalized = text.toLowerCase().replace(/ +/g, ' ');
+  if (normalized === 'fully in viewport') return 'in viewport';
+  if (normalized === 'fully visible') return 'visible';
+  return normalized;
+}
+
 interface Transform {
   replacements?: Set<Measurement>;
   omitRule?: (rule: Rule | Branch, path: Branch[], removedParent: boolean) => boolean;
