@@ -41,3 +41,4 @@ with Cucumber.js/TypeScript. Earlier ADRs remain historical records.
 - [0017: Address CDN resources by asset type and component ID](0017-address-cdn-resources-by-component-id.md)
 - [0018: Provide experiment configuration from Labs](0018-provide-experiment-configuration-from-labs.md)
 - [0019: Track and prune published artifact versions](0019-track-and-prune-artifact-versions.md)
+- [0020: Declare design contracts for component composition](0020-declare-design-contracts-for-component-composition.md)

@@ -2,30 +2,35 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { execFileSync } from 'node:child_process';
-import { cockpitStyles, compileCockpitTree, componentIds, root } from './cockpit.ts';
+import { cockpitStyles, prepareCockpitBuild, root } from './cockpit.ts';
 import { packageArtifact, type FileKind } from '@protopipe/frontend-tooling/artifacts';
 
-export function packageCockpit({output = path.join(root, '.build/packages'), releaseVersion, snapshotSha = process.env.PROTOPIPE_GIT_SHA || process.env.GITHUB_SHA || readGitSha()} : {output?: string; releaseVersion?: string; snapshotSha?: string} = {}) {
+export async function packageCockpit({output = path.join(root, '.build/packages'), releaseVersion, snapshotSha = process.env.PROTOPIPE_GIT_SHA || process.env.GITHUB_SHA || readGitSha()} : {output?: string; releaseVersion?: string; snapshotSha?: string} = {}) {
   if (releaseVersion === '') releaseVersion = undefined;
   if (releaseVersion !== undefined && !/^[1-9][0-9]*$/.test(releaseVersion)) throw new Error('Release version must be a positive integer');
   if (!releaseVersion && !/^[a-f0-9]{40}$/i.test(snapshotSha)) throw new Error('Snapshot version requires a full Git SHA');
-  fs.mkdirSync(output, {recursive: true});
   const snapshotId = snapshotSha.slice(0, 12).toLowerCase();
   const idVersion = releaseVersion ? `v${releaseVersion}` : `s${snapshotId}`;
-  const tree = compileCockpitTree(idVersion);
+  const { tree, sources, designs } = await prepareCockpitBuild(idVersion);
+  fs.mkdirSync(output, {recursive: true});
   const packages = [];
   for (const [id, source] of tree) {
       const directory = fs.mkdtempSync(path.join(output, `${id}-`));
       const levels = { p: 'page', o: 'organism', m: 'molecule', a: 'atom' } as const;
       const level = levels[id[0] as keyof typeof levels];
       if (!level) throw new Error(`Unknown component level for ${id}`);
-      const baseId = id.replace(/_(?:v[0-9]+|s[a-f0-9]{12})$/, '_v1');
-      const sourceId = Object.entries(componentIds).find(([, componentId]) => componentId === baseId)?.[0];
+      const sourceId = sources.get(id);
       if (!sourceId) throw new Error(`No component source is declared for ${id}`);
       const main = 'component.rfa.json';
       const versionedId = id;
       fs.writeFileSync(path.join(directory, main), JSON.stringify({id: versionedId, version: idVersion, source}, null, 2) + '\n');
       const files: Array<{path: string; kind: FileKind}> = [{path: main, kind: 'metadata'}];
+      const contract = designs.get(id);
+      const design = contract && { name: contract.id, path: 'index.design' };
+      if (design && contract) {
+        fs.writeFileSync(path.join(directory, design.path), contract.source);
+        files.push({ path: design.path, kind: 'contract' });
+      }
       const sourceDirectory = path.join(root, 'src', sourceId);
       if (level === 'page') {
         fs.cpSync(path.join(root, 'contracts'), path.join(directory, 'contracts'), {recursive: true});
@@ -48,7 +53,7 @@ export function packageCockpit({output = path.join(root, '.build/packages'), rel
       const provenancePath = 'provenance.json';
       fs.writeFileSync(path.join(directory, provenancePath), JSON.stringify({repository: 'protopipe/storybook', commit: snapshotSha.toLowerCase()}, null, 2) + '\n');
       files.push({path: provenancePath, kind: 'metadata'});
-      packages.push(packageArtifact({directory, output, id: versionedId, version: idVersion, level, main, embeddedStyles: level === 'page', cdnLayout: 'component-id', files}));
+      packages.push(packageArtifact({directory, output, design, id: versionedId, version: idVersion, level, main, embeddedStyles: level === 'page', cdnLayout: 'component-id', files}));
   }
   return {...packages.find(item => item.manifest.level === 'page')!, packages};
 }
@@ -58,6 +63,6 @@ function readGitSha() {
   return sha;
 }
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const result = packageCockpit({output: process.argv[2] ? path.resolve(process.argv[2]) : undefined, releaseVersion: process.env.PROTOPIPE_RELEASE_VERSION || undefined});
+  const result = await packageCockpit({output: process.argv[2] ? path.resolve(process.argv[2]) : undefined, releaseVersion: process.env.PROTOPIPE_RELEASE_VERSION || undefined});
   for (const artifact of result.packages) console.log(artifact.archive);
 }

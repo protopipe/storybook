@@ -7,6 +7,7 @@ under `tests/bdd/features/`, following the Grill workflow.
 
 | Draft | Main boundary | Depends on |
 | --- | --- | --- |
+| [Design contract DSL](design-contract-dsl.md) | Instance scope, comparisons, contexts and scenarios | Component and composition contracts |
 | [Component build and aggregation](component-artifact-build-and-aggregation.md) | Prepared packages and final Page assembly | Shared artifact/include contract |
 | [Atomic rendering and Cockpit extraction](atomic-rendering-and-cockpit-modularization.md) | All five rendering levels and a reference application | Component build contract |
 | [GitHub Pages artifact repository](github-pages-artifact-repository.md) | Static publication and retrieval | Versioned component packages |

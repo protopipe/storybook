@@ -148,7 +148,8 @@ failure exposure. No new rollout engine belongs in Storybook.
 
 This applies [ADR 0008](../adr/0008-separate-static-story-execution-from-production-composition.md)
 and [Noesis M-020](https://github.com/protopipe/noesis/blob/main/doc/07_mechanics/approved/M-020_no-experiment_without_stable-invariants.md):
-component invariants remain active across composition and explicit substitution.
+all applicable invariants of the selected artifacts and surrounding composition
+remain active after substitution.
 The developer test group is a technical rollout stage; it does not replace
 [explicit business ownership](https://github.com/protopipe/noesis/blob/main/doc/07_mechanics/approved/M-019_no-experiment_without_explicit-business-ownership.md).
 
@@ -171,3 +172,22 @@ no framework dependency in executable output, and matching indexed replacements
 in the preview host and the Composer JavaScript reference. Check unsupported
 syntax at build time. Measure the total source bytes against the embedded MVP.
 No serving endpoint changes, so throughput is outside this compiler check.
+
+## 10.11 Design contract verification targets
+
+These are acceptance targets for [ADR 0020](../adr/0020-declare-design-contracts-for-component-composition.md). The
+[acceptance draft](../features/design-contract-dsl.md) documents the scenarios.
+
+| Situation | Observable result |
+| --- | --- |
+| A rendered grandchild breaks a design guarantee and its parent has no contract | The integration build fails for the affected instance. |
+| A valid mobile rule has no matching context in a desktop integration | The build reports the rule as untested. |
+| A sticky header blocks part of an enabled button at the declared scroll position | Clickability fails at that position. |
+| The Playwright adapter cannot determine the result of an applicable observation | The build reports a capability error. |
+| A selected experimental variant passes its own contract but breaks a Page invariant | The Page invariant fails the integration build. |
+
+Run the executable design-contract scenarios against the Playwright reference
+adapter. Use the same declared scenario and context inputs locally and in CI.
+Measure integration build overhead on representative nested compositions before
+setting a latency budget. Include scenario, context and scroll position counts
+when recording timings.

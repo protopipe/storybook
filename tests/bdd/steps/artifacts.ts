@@ -4,13 +4,13 @@ import path from 'node:path';
 import { Given, When, Then } from '@cucumber/cucumber';
 import { AcceptanceWorld } from '../support/world.ts';
 
-type PackageResult = ReturnType<typeof import('../../../services/examplefrontendapplication/src/build/package.ts').packageCockpit>;
+type PackageResult = Awaited<ReturnType<typeof import('../../../services/examplefrontendapplication/src/build/package.ts').packageCockpit>>;
 let result: PackageResult;
 let second: PackageResult;
 let failure: Error | undefined;
 When('I package the current Cockpit', async function (this: AcceptanceWorld) {
   const { packageCockpit } = await import('../../../services/examplefrontendapplication/src/build/package.ts');
-  result = packageCockpit({ output: path.join(this.directory, 'packages'), snapshotSha: '0123456789abcdef0123456789abcdef01234567' });
+  result = await packageCockpit({ output: path.join(this.directory, 'packages'), snapshotSha: '0123456789abcdef0123456789abcdef01234567' });
 });
 Then('its manifest identifies the executable main template', function () {
   assert.equal(result.manifest.main, 'component.rfa.json');
@@ -30,8 +30,8 @@ Then('each packaged file matches its manifest checksum', async function () {
 });
 When('I package the current Cockpit twice', async function (this: AcceptanceWorld) {
   const { packageCockpit } = await import('../../../services/examplefrontendapplication/src/build/package.ts');
-  result = packageCockpit({ output: path.join(this.directory, 'first'), snapshotSha: '0123456789abcdef0123456789abcdef01234567' });
-  second = packageCockpit({ output: path.join(this.directory, 'second'), snapshotSha: '0123456789abcdef0123456789abcdef01234567' });
+  result = await packageCockpit({ output: path.join(this.directory, 'first'), snapshotSha: '0123456789abcdef0123456789abcdef01234567' });
+  second = await packageCockpit({ output: path.join(this.directory, 'second'), snapshotSha: '0123456789abcdef0123456789abcdef01234567' });
 });
 Then('both complete artifact archives have identical bytes and versions', function () {
   assert.equal(result.manifest.version, second.manifest.version);
@@ -68,7 +68,7 @@ Then('the Page references its children by their versioned IDs', function () {
 });
 When('I package Cockpit release {int} from Git commit {string}', async function (this: AcceptanceWorld, version: number, sha: string) {
   const {packageCockpit} = await import('../../../services/examplefrontendapplication/src/build/package.ts');
-  result = packageCockpit({output: path.join(this.directory, 'release'), releaseVersion: String(version), snapshotSha: sha});
+  result = await packageCockpit({output: path.join(this.directory, 'release'), releaseVersion: String(version), snapshotSha: sha});
 });
 Then('all component IDs use release version {int}', function (version: number) {
   for (const item of result.packages) {

@@ -55,11 +55,11 @@ test('RFA escapes provider text and works without browser or Node host globals',
   assert.doesNotMatch(html, /<script\b/);
 });
 
-test('export contains separate ABI registrations, fixture contracts and usable static story links', () => {
+test('export contains separate ABI registrations, fixture contracts and usable static story links', async () => {
   fs.mkdirSync(path.join(root, 'test/.tmp'), { recursive: true });
   const output = fs.mkdtempSync(path.join(root, 'test/.tmp/cockpit-rfa-'));
   try {
-    const result = build({ output, state: 'market-pressure' });
+    const result = await build({ output, state: 'market-pressure' });
     const artifact = JSON.parse(fs.readFileSync(path.join(result.pageDir, 'cockpit.rfa.json'), 'utf8'));
     assert.equal(artifact.id, 'p_cockpit_v1');
     assert.equal(artifact.source, source);

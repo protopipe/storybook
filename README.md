@@ -6,6 +6,9 @@ frontend application and a first reusable RFA compiler.
 See [RFAs and framework modules](doc/rfas-and-framework-modules.md) to decide
 when to share a component and when to publish a Page alone.
 
+For UX planning, see [Getting started with design contracts](doc/design-contracts-getting-started.md).
+This guide describes a proposed workflow under discussion.
+
 ## Start from the repository root
 
 ```sh

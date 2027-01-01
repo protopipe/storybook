@@ -29,10 +29,10 @@ function requestedRemovals() {
   });
 }
 
-function buildPackages() {
+async function buildPackages() {
   const releaseVersion = process.env.PROTOPIPE_RELEASE_VERSION || undefined;
   const sourceSha = process.env.PROTOPIPE_GIT_SHA || process.env.GITHUB_SHA;
-  const artifact = packageCockpit({releaseVersion, ...(sourceSha ? {snapshotSha: sourceSha} : {})});
+  const artifact = await packageCockpit({releaseVersion, ...(sourceSha ? {snapshotSha: sourceSha} : {})});
   const config = path.join(buildDir, 'cockpit-repository.yaml');
   fs.mkdirSync(buildDir, {recursive: true});
   fs.writeFileSync(config, stringify({apiVersion: 'protopipe.dev/v1', packages: artifact.packages.map(item => ({archive: path.relative(buildDir, item.archive)}))}));
@@ -47,7 +47,7 @@ if (remove.length && !maintenance) throw new Error('Explicit removals require ma
 // A branch may be deleted while a push run is waiting for its turn.
 const publish = !maintenance && (!branch || liveBranches!.has(branch));
 const result = generateRepository({
-  config: publish ? buildPackages() : undefined,
+  config: publish ? await buildPackages() : undefined,
   output: path.join(buildDir, 'public'),
   retention: {snapshotBranch: publish ? branch : undefined, liveBranches, remove, dryRun},
 });

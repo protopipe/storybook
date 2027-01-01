@@ -26,8 +26,14 @@ records static story execution and the boundary to production composition.
 - `services/storybook` contains the TypeScript catalog and authoring service. The Rust scaffold has been removed.
 - Composer has real rendering and an initial Message Bridge publishing path;
   complete browser messaging and response delivery are not implemented.
-- See [implementation evidence](08-cross-cutting-concepts.md#85-current-implementation-and-evidence)
+- See [implementation evidence](08-cross-cutting-concepts.md#85-historical-implementation-evidence)
   and the [renderer analysis](../rendering-boundary-analysis.md).
+
+## Proposed design contract architecture
+
+[ADR 0020](../adr/0020-declare-design-contracts-for-component-composition.md)
+records the target design contract model, including transitive checks and
+the Playwright reference adapter. Chapters 1, 4, 8 and 10 describe its implications.
 
 ## Remaining design choices
 
